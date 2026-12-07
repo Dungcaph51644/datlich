@@ -196,6 +196,10 @@ test('Server allocation and formula are visible; members cannot confirm receipts
   assert.ok(screen.getAllByText(/39.500/).length);
   assert.ok(screen.getByText('Công thức & từng khoản được chia'));
   assert.equal(screen.queryByRole('button', { name: 'Đã thanh toán' }), null);
+  assert.equal(
+    screen.queryByRole('button', { name: 'Xác nhận đã thu tất cả' }),
+    null,
+  );
   assert.equal(screen.queryByRole('button', { name: 'Chốt tiền' }), null);
 });
 test('Settle sends one server operation, never a browser-computed amount', async () => {
@@ -210,6 +214,65 @@ test('Settle sends one server operation, never a browser-computed amount', async
   assert.equal(calls[0].args.p_kind, 'settle');
   assert.equal(calls[0].args.p_amount, null);
   assert.equal(calls[0].args.p_person, 'a');
+  assert.match(String(calls[0].args.p_operation), /^[0-9a-f-]{36}$/);
+});
+test('Bulk settle confirms outstanding balances with one atomic server operation', async () => {
+  const base = activity();
+  const a = activity({
+    calculation: {
+      ...base.calculation!,
+      total_due: 89500,
+      people: [
+        ...base.calculation!.people,
+        {
+          id: 'b',
+          member_id: 'b',
+          name: 'Dũng',
+          units: 1000,
+          groups: ['g'],
+          exact: 50000,
+          due: 50000,
+        },
+      ],
+    },
+    ledger: [
+      {
+        id: 'partial',
+        activity_id: 'activity',
+        operation_id: 'partial-operation',
+        kind: 'collection',
+        person_id: 'a',
+        payee_member_id: null,
+        amount: 5000,
+        note: '',
+        confirmed_by: 'a',
+        created_at: '2030-01-01T00:00:00Z',
+        voided_at: null,
+        voided_by: null,
+        void_reason: '',
+      },
+    ],
+  });
+  openActivity(fixture(a));
+  fireEvent.click(
+    screen.getByRole('button', { name: 'Xác nhận đã thu tất cả' }),
+  );
+  const dialog = screen.getByRole('dialog');
+  assert.ok(within(dialog).getByText(/2 người/));
+  assert.ok(within(dialog).getByText(/84\.500/));
+  const submit = within(dialog).getByRole('button', {
+    name: 'Xác nhận đã thu tất cả',
+  }) as HTMLButtonElement;
+  assert.equal(submit.disabled, true);
+  fireEvent.click(
+    within(dialog).getByRole('checkbox', {
+      name: /Tôi đã kiểm tra tài khoản và nhận đủ/,
+    }),
+  );
+  fireEvent.click(submit);
+  await waitFor(() => assert.equal(calls.length, 1));
+  assert.equal(calls[0].name, 'settle_activity_payments');
+  assert.equal(calls[0].args.p_activity, 'activity');
   assert.match(String(calls[0].args.p_operation), /^[0-9a-f-]{36}$/);
 });
 test('Expense form patches only changed cost, retains original version after realtime updates, waits for acknowledgement', async () => {

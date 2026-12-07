@@ -133,6 +133,10 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [showInactive, setShowInactive] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
+  const navigateFooter = (value: AppPage) => {
+    setPage(value);
+    setMobileMenu(false);
+  };
   const day = route.day ?? null;
   const setDay = (value: string | null) => navigateRoute({ page: 'schedule', day: value ?? undefined });
   const [sessionFilter, setSessionFilter] = useState<'all' | 'pending' | 'going'>('all');
@@ -1022,30 +1026,72 @@ export default function App() {
           </section>
         )}
       </main>
-      <footer>
-        <a
-          className="footer-brand"
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            setPage('schedule');
-          }}
-        >
-          <img src="/shuttle.svg" alt="" />
-          Cầu lông và những người bạn
-        </a>
-        <span>
-          Chung đam mê. Bền tình bạn. <span className="footer-dot">●</span>
-        </span>
-        <button
-          type="button"
-          className="mascot-footer-toggle"
-          aria-pressed={!mascotPreferences.hidden}
-          onClick={() => updateMascotPreferences({ hidden: !mascotPreferences.hidden })}
-        >
-          <img src="/shuttle.svg" alt="" width={14} height={14} />
-          {mascotPreferences.hidden ? 'Hiện linh vật Cầu Cầu' : 'Ẩn linh vật Cầu Cầu'}
-        </button>
+      <footer className="site-footer">
+        <div className="site-footer-inner">
+          <div className="site-footer-top">
+            <div className="site-footer-intro">
+              <a
+                className="footer-brand"
+                href="#"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateFooter('schedule');
+                }}
+              >
+                <img src="/shuttle.svg" alt="" />
+                <span className="site-footer-brand-copy">
+                  <strong>Cầu lông</strong>
+                  <small>và những người bạn</small>
+                </span>
+              </a>
+              <p>
+                Hẹn nhau trên sân, giữ nhịp vui cùng những người bạn.
+              </p>
+              <span className="site-footer-caption">
+                CHUNG ĐAM MÊ <i /> BỀN TÌNH BẠN
+              </span>
+            </div>
+            <div className="site-footer-links">
+              <nav className="site-footer-nav" aria-label="Lịch và hoạt động">
+                <h2>LỊCH & HOẠT ĐỘNG</h2>
+                <button onClick={() => navigateFooter('schedule')}>Lịch đánh cầu</button>
+                <button onClick={() => navigateFooter('tasks')}>Việc của tôi</button>
+                <button onClick={() => navigateFooter('booking')}>Phân công sân</button>
+                {isAdmin && (
+                  <button onClick={() => navigateFooter('history')}>Lịch sử</button>
+                )}
+              </nav>
+              <nav className="site-footer-nav" aria-label="Không gian câu lạc bộ">
+                <h2>GÓC CỦA HỘI</h2>
+                <button onClick={() => navigateFooter('members')}>Thành viên</button>
+                <button onClick={() => navigateFooter('finance')}>Tiền sân</button>
+                <button onClick={() => navigateFooter('travel')}>Du lịch & sự kiện</button>
+                <button onClick={() => navigateFooter('album')}>Album đội</button>
+              </nav>
+            </div>
+          </div>
+          <div className="site-footer-bottom">
+            <span className="site-footer-motto">
+              Hẹn gặp bạn trên sân <span className="footer-dot">●</span>
+            </span>
+            <button
+              type="button"
+              className="mascot-footer-toggle"
+              aria-pressed={!mascotPreferences.hidden}
+              onClick={() =>
+                updateMascotPreferences({ hidden: !mascotPreferences.hidden })
+              }
+            >
+              <img src="/shuttle.svg" alt="" width={14} height={14} />
+              <span>
+                {mascotPreferences.hidden
+                  ? 'Hiện linh vật Cầu Cầu'
+                  : 'Ẩn linh vật Cầu Cầu'}
+              </span>
+              <ArrowRight size={14} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
       </footer>
       <ClubMascot
         key={`${club.memberId ?? ''}:${club.user?.id ?? ''}:${club.booking?.verified_member_id ?? ''}`}

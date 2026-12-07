@@ -17,6 +17,7 @@ test('PostgreSQL finance and travel: exact allocation, immutable settlement, rec
     '202611100001_quick_registration.sql',
     '202611100002_booking_responsibility.sql',
     '202611100003_finance_travel.sql',
+    '202612070001_bulk_activity_settlement.sql',
   ]) {
     const sql = await readFile(
       new URL(`../supabase/migrations/${name}`, import.meta.url),
@@ -137,6 +138,29 @@ test('PostgreSQL finance and travel: exact allocation, immutable settlement, rec
   }
   await expense(aid, 'Tiền sân', 250000, 'group', g1, { category: 'court' });
   await expense(aid, 'Tiền cầu', 145000, 'all', null, { category: 'shuttle' });
+  const batchPeople = members
+    .filter((p) => p.id !== ids.Yến)
+    .slice(0, 3);
+  for (const p of batchPeople)
+    await call('set_attendance', [s2, p.id, 'going', null, null]);
+  const batchAid = await call<string>('create_club_activity', [
+    'badminton',
+    'Buổi thu tất cả',
+    [{ session_id: s2, label: 'Ca 2', basis: 'single' }],
+    {},
+    null,
+  ]);
+  const batchGroup = (await activity(batchAid)).groups[0].id;
+  await expense(batchAid, 'Tiền sân', 300000, 'group', batchGroup, {
+    category: 'court',
+  });
+  await call('set_activity_fee_state', [
+    batchAid,
+    'finalize',
+    await rev(),
+    'Đã chốt để kiểm thử thu hàng loạt',
+    null,
+  ]);
 
   await t.test(
     'One group: 250000 + 145000 / 10 = 39500 with server formula',
@@ -335,6 +359,54 @@ test('PostgreSQL finance and travel: exact allocation, immutable settlement, rec
         /phụ trách/,
       );
       await asAdmin();
+    },
+  );
+  await t.test(
+    'Bulk settlement is authorized, atomic and idempotent for every outstanding person',
+    async () => {
+      const person = batchPeople[0].id;
+      const due = (await activity(batchAid)).calculation.people.find(
+        (p: any) => p.id === person,
+      ).due;
+      await call('record_activity_payment', [
+        batchAid,
+        person,
+        'collection',
+        10000,
+        randomUUID(),
+        'Đợt 1',
+        null,
+      ]);
+      await asGuest();
+      await assert.rejects(
+        () =>
+          call('settle_activity_payments', [
+            batchAid,
+            randomUUID(),
+            other,
+          ]),
+        /phụ trách/,
+      );
+      await asAdmin();
+      const operation = randomUUID();
+      await call('settle_activity_payments', [batchAid, operation, null]);
+      const rows = (await activity(batchAid)).ledger.filter(
+        (l: any) => batchPeople.some((p) => p.id === l.person_id),
+      );
+      assert.equal(rows.length, batchPeople.length + 1);
+      assert.equal(
+        rows
+          .filter((l: any) => l.person_id === person)
+          .reduce((total: number, l: any) => total + l.amount, 0),
+        due,
+      );
+      await call('settle_activity_payments', [batchAid, operation, null]);
+      assert.equal(
+        (await activity(batchAid)).ledger.filter(
+          (l: any) => batchPeople.some((p) => p.id === l.person_id),
+        ).length,
+        batchPeople.length + 1,
+      );
     },
   );
   let multi: string;

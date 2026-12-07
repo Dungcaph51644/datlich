@@ -26,7 +26,7 @@ import {
 import { Modal } from './Modal';
 import { BookingIdentityForm, BookingWriteState } from './BookingFeatures';
 import { TripCoverPicker } from './TripCoverPicker';
-import { ActivityPayment, ConfirmPayment, PaymentSheet } from './ActivityPayment';
+import { ActivityPayment, ConfirmAllPayments, ConfirmPayment, PaymentSheet } from './ActivityPayment';
 import { MemberPaymentQr } from './MemberPaymentQr';
 import { bookingTime, currency, memberName } from './bookingUtils';
 import { dateKey, formatDate, vietnamToday } from './lib';
@@ -63,6 +63,7 @@ type Action = {
     | 'payment'
     | 'transfer'
     | 'confirmPayment'
+    | 'confirmAllPayments'
     | 'participant'
     | 'checklist'
     | 'verify';
@@ -408,6 +409,7 @@ export function ActivitiesPage({
                 : 'Ghi nhận thu / hoàn tiền',
               transfer: 'Thanh toán chuyển khoản',
               confirmPayment: 'Xác nhận đã thanh toán',
+              confirmAllPayments: 'Xác nhận đã thu tất cả',
               participant: action.participant
                 ? 'Sửa đăng ký'
                 : 'Thêm người tham gia',
@@ -473,6 +475,9 @@ export function ActivitiesPage({
                   const person = activityFinancialPeople(activity, club.members).find((p) => p.id === action.personId);
                   return person && <ConfirmPayment club={club} activity={activity} person={person} close={() => setAction(null)} />;
                 })()}
+                {action.type === 'confirmAllPayments' && activity.can_manage && (
+                  <ConfirmAllPayments club={club} activity={activity} close={() => setAction(null)} />
+                )}
                 {action.type === 'participant' && (
                   <ParticipantForm
                     club={club}
@@ -747,6 +752,17 @@ export function ActivityDetail({
                 </div>
                 {manager && (
                   <div className="finance-actions">
+                    {a.fee_status === 'finalized' &&
+                      payers.some((p) => p.due > effectivePaid(entries, p)) && (
+                        <button
+                          className="btn"
+                          disabled={busy(club)}
+                          onClick={() => onAction({ type: 'confirmAllPayments' })}
+                        >
+                          <CheckCheck size={15} />
+                          Xác nhận đã thu tất cả
+                        </button>
+                      )}
                     {a.fee_status === 'draft' && (
                       <button
                         className="btn"

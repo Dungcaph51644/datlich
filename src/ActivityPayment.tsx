@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
+  CheckCheck,
   Copy,
   Download,
   ImagePlus,
@@ -988,6 +989,98 @@ export function ConfirmPayment({
           disabled={!checked || saving || locked(club) || left <= 0}
         >
           {saving ? 'Đang xác nhận…' : 'Xác nhận đã thanh toán'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+export function ConfirmAllPayments({
+  club,
+  activity: a,
+  close,
+}: {
+  club: Club;
+  activity: ClubActivity;
+  close: () => void;
+}) {
+  const [checked, setChecked] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const people = activityFinancialPeople(a, club.members);
+  const outstanding = people
+    .map((person) => ({
+      amount: person.due - effectivePaid(a.ledger ?? [], person),
+    }))
+    .filter(({ amount }) => amount > 0);
+  const operation = useRef(crypto.randomUUID());
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!checked || saving || locked(club) || !outstanding.length) return;
+    setSaving(true);
+    setError('');
+    const ok = await club.run(async () => {
+      try {
+        await club.bookingRpc('settle_activity_payments', {
+          p_activity: a.id,
+          p_operation: operation.current,
+        });
+      } catch (e) {
+        setError(message(e));
+        throw e;
+      }
+    }, 'Đã xác nhận các khoản còn thiếu');
+    setSaving(false);
+    if (ok) close();
+  }
+
+  return (
+    <form className="activity-form" onSubmit={submit}>
+      <p>
+        Sẽ ghi nhận đã thu đủ cho <strong>{outstanding.length} người</strong>,
+        tổng cộng{' '}
+        <strong>
+          {currency(outstanding.reduce((total, item) => total + item.amount, 0))}
+        </strong>
+        .
+      </p>
+      <p className="form-help">
+        Máy chủ sẽ đối chiếu từng khoản còn thiếu và ghi nhận tất cả trong cùng
+        một giao dịch. Nếu có lỗi, sẽ không ghi nhận khoản nào.
+      </p>
+      <label className="payment-confirm-check">
+        <input
+          type="checkbox"
+          checked={checked}
+          onChange={(event) => setChecked(event.target.checked)}
+          disabled={saving}
+          required
+        />
+        Tôi đã kiểm tra tài khoản và nhận đủ các khoản tiền trên.
+      </label>
+      {error && (
+        <p role="alert" className="form-error">
+          {error}
+        </p>
+      )}
+      <div className="form-actions">
+        <button
+          type="button"
+          className="btn"
+          data-modal-close
+          disabled={saving}
+          onClick={close}
+        >
+          Hủy
+        </button>
+        <button
+          type="submit"
+          className="btn primary"
+          disabled={!checked || saving || locked(club) || !outstanding.length}
+        >
+          <CheckCheck size={16} />
+          {saving ? 'Đang xác nhận…' : 'Xác nhận đã thu tất cả'}
         </button>
       </div>
     </form>

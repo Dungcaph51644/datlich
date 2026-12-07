@@ -1,0 +1,158 @@
+:root {
+  --readable-muted: #526357;
+}
+
+button:disabled {
+  opacity: 0.72;
+}
+
+main .section-kicker,
+main .form-help,
+main .muted,
+main .member-code,
+main .next-meta > span,
+main .next-meta > span > small,
+main .team-person small,
+main .team-person p,
+main .team-totals,
+main .team-group > strong,
+main .team-summary summary small,
+main .going-names,
+main .quick-identity > span,
+main .quick-identity .text-btn,
+main .quick-status-buttons button:not(.selected),
+main .session-grid .session-card h3 span,
+main .session-card h3 span,
+main .session-card p.inline.muted,
+main .session-day,
+main .session-organizer,
+main .days-grid .day > span,
+main .map-link,
+main .next-card .next-date > span,
+main .next-card .next-count span,
+main .next-card .next-booked-by,
+main .next-card .next-booked-by strong,
+main .next-booked-by,
+main .next-booked-by strong,
+main .note-save-state.idle,
+main .auto-note label small,
+main .personal-session-filters button:not(.active):not(.selected),
+main .session-responsibility > p,
+main .session-responsibility > p > small,
+main .session-responsibility strong,
+main .session-responsibility .actual-booker,
+main .session-responsibility .actual-booker strong,
+main .booking-week-summary > div:nth-child(2) > span,
+main .booking-week-summary small,
+main .booking-verification p,
+main .booking-list-toolbar > p,
+main .booking-assignment-heading p,
+main .assignment-sessions > div > span:first-child,
+main .assignment-sessions small,
+main .assignment-sessions > p,
+main .assignment-bottom > span,
+main .member-info p,
+main .member-info h3 small,
+main .check-label,
+main .honors-collection-link,
+main .honors-avatar-parade > div:last-child span,
+main .honors-pass-person small,
+main .honors-pass-person > div > span,
+main .honors-vote-heading p,
+main .honors-vote-title p,
+main .honors-showcase-label,
+main .honors-collection-link > span:last-child,
+main .honors-leaders .honors-eyebrow,
+main .honors-leaders p,
+main .honors-footnote,
+main .activity-page-heading p,
+main .finance-toolbar p,
+main .activity-intro p,
+main .activity-card-top > span,
+main .activity-card-body > p,
+main .activity-empty,
+main .activity-setup,
+main .activity-empty p,
+main .activity-setup p,
+main .alert span,
+main .task-overview span,
+main .task-card p,
+main .task-empty,
+main .identity-clarity span,
+main .form-conflict-details dt,
+main .album-eyebrow,
+main .album-heading p,
+main .album-heading-aside > div span,
+main .album-stage-caption,
+main .album-public-note,
+main .album-collection-heading h2 sup,
+main .album-card-info > span,
+main .album-card-info p,
+main .album-card-info i,
+main .album-create-card,
+main .album-create-card strong,
+main .album-create-card p,
+main .album-footer,
+main .album-footer > span,
+main .album-sync,
+main .album-upload-dialog .form-help {
+  color: var(--readable-muted);
+}
+
+main .count-chip,
+main .section-heading h2 .count-chip {
+  color: #3f5737;
+}
+
+main .album-heading h1 > span:first-of-type {
+  color: #4f682f;
+}
+
+main .album-tabs button:not(.active),
+main .album-trash-link:not(.active),
+main .album-categories button:not(.active) {
+  color: var(--readable-muted);
+}
+
+main .album-search {
+  color: var(--readable-muted);
+}
+
+main .booking-tabs > button:not(.selected) {
+  color: var(--readable-muted);
+}
+
+main .assignment-week,
+main .badge.booked {
+  color: #435a32;
+}
+
+main .cs-badge,
+main .own-status.going,
+main .quick-status-buttons .unanswered.selected {
+  color: #405d32;
+}
+
+main .own-status.not_going,
+main .quick-status-buttons .not_going.selected {
+  color: #874b3d;
+}
+
+main input::placeholder,
+main textarea::placeholder {
+  color: #526357;
+  opacity: 1;
+}
+
+main .note-placeholder,
+main .attendance-note time {
+  color: var(--readable-muted);
+}
+
+main .note-save-state.saved {
+  color: #426b32;
+}
+
+main .note-save-state.failed {
+  color: #874b3d;
+}

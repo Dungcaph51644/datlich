@@ -13,6 +13,7 @@ import './albumSpace.css';
 import './albumLightbox.css';
 import './clubMascot.css';
 import './mascotSmash.css';
+import './textContrast.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
