@@ -14,6 +14,7 @@ import {
   History,
   Info,
   MapPin,
+  MessageSquare,
   Mountain,
   Plus,
   QrCode,
@@ -66,7 +67,8 @@ type Action = {
     | 'confirmAllPayments'
     | 'participant'
     | 'checklist'
-    | 'verify';
+    | 'verify'
+    | 'deleteActivity';
   expense?: ActivityExpense;
   entry?: LedgerEntry;
   personId?: string;
@@ -197,7 +199,7 @@ export function ActivitiesPage({
         <div>
           <span className="section-eyebrow">
             {kind === 'trip'
-              ? 'NHỮNG CHUYẾN ĐI CÙNG NHAU'
+              ? 'SỰ KIỆN & NHỮNG BUỔI HẸN CỦA NHÓM'
               : 'MINH BẠCH TỪNG BUỔI ĐÁNH'}
           </span>
           <h1>
@@ -206,7 +208,7 @@ export function ActivitiesPage({
           </h1>
           <p>
             {kind === 'trip'
-              ? 'Lên kế hoạch, chuẩn bị và chia sẻ những khoảnh khắc.'
+              ? 'Tạo lịch đi nhậu, liên hoan, du lịch; chốt người tham gia và chi phí tại một nơi.'
               : 'Rõ khoản chi, đúng người chia, dễ theo dõi tiền đã thu.'}
           </p>
         </div>
@@ -218,7 +220,7 @@ export function ActivitiesPage({
           >
             <Plus size={17} />
             {kind === 'trip'
-              ? 'Tạo chuyến đi'
+              ? 'Tạo sự kiện'
               : club.activities?.automatic_fees
                 ? 'Gộp ca / sân'
                 : 'Tạo bảng phí'}
@@ -278,7 +280,7 @@ export function ActivitiesPage({
                 onClick={() => setSelected(null)}
               >
                 <ArrowLeft size={16} />
-                Tất cả {kind === 'trip' ? 'chuyến đi' : 'bảng phí'}
+                Tất cả {kind === 'trip' ? 'sự kiện' : 'bảng phí'}
               </button>
               <ActivityDetail
                 club={club}
@@ -301,10 +303,23 @@ export function ActivitiesPage({
                   </div>
                 </div>
               )}
+              {kind === 'trip' && (
+                <div className="activity-intro event-intro">
+                  <CalendarDays size={28} aria-hidden="true" />
+                  <div>
+                    <strong>Hẹn nhau ngoài sân</strong>
+                    <p>
+                      Tạo sự kiện như đi nhậu, liên hoan hoặc du lịch. Sự kiện
+                      sẽ hiện riêng trên lịch tuần, khác màu với các ca cầu
+                      lông; bấm vào để xem đăng ký và ghi chú.
+                    </p>
+                  </div>
+                </div>
+              )}
               {activities.length === 0 ? (
                 <Empty>
                   {kind === 'trip'
-                    ? 'Chuyến đi mới đang chờ nhóm mình lên ý tưởng. Quản trị viên có thể tạo chuyến đầu tiên.'
+                    ? 'Chưa có sự kiện nào. Quản trị viên có thể tạo buổi đi nhậu, liên hoan hoặc chuyến đi đầu tiên.'
                     : club.activities?.automatic_fees
                       ? 'Lịch đánh mới sẽ tự xuất hiện tại đây với bảng phí trống. Các lịch cũ vẫn có thể tạo bảng phí thủ công.'
                       : 'Chưa có bảng phí. Người phụ trách hoặc quản trị viên tạo từ các ca/sân đã có.'}
@@ -341,7 +356,7 @@ export function ActivitiesPage({
                         <div className="activity-card-top">
                           <span>
                             {kind === 'trip'
-                              ? 'CHUYẾN ĐI CỦA NHÓM'
+                              ? 'SỰ KIỆN NHÓM'
                               : 'BẢNG PHÍ CẦU LÔNG'}
                           </span>
                           <ArrowRight size={19} />
@@ -355,17 +370,21 @@ export function ActivitiesPage({
                                 .join(' · ') || 'Xác minh để xem chi tiết'}
                         </p>
                         <div className="activity-card-bottom">
-                          <span className={`fee-badge ${a.fee_status}`}>
-                            {a.fee_status === 'finalized'
-                              ? 'Đã chốt phí'
-                              : 'Tạm tính'}
-                          </span>
+                          {kind !== 'trip' && (
+                            <span className={`fee-badge ${a.fee_status}`}>
+                              {a.fee_status === 'finalized'
+                                ? 'Đã chốt phí'
+                                : 'Tạm tính'}
+                            </span>
+                          )}
                           <strong>
-                            {a.calculation
-                              ? currency(a.calculation.total_cost)
-                              : a.details.start_date
+                            {kind === 'trip'
+                              ? a.details.start_date
                                 ? formatDate(a.details.start_date)
-                                : 'Xem thông tin'}
+                                : 'Chưa chọn ngày'
+                              : a.calculation
+                              ? currency(a.calculation.total_cost)
+                              : 'Xem thông tin'}
                           </strong>
                         </div>
                         {a.calculation && (
@@ -393,7 +412,7 @@ export function ActivitiesPage({
             {
               create:
                 kind === 'trip'
-                  ? 'Tạo chuyến đi'
+                ? 'Tạo sự kiện'
                   : club.activities?.automatic_fees
                     ? 'Gộp ca / sân vào một bảng phí'
                     : 'Tạo bảng phí cầu lông',
@@ -415,6 +434,7 @@ export function ActivitiesPage({
                 : 'Thêm người tham gia',
               checklist: 'Danh sách chuẩn bị',
               verify: 'Xác minh cá nhân',
+              deleteActivity: 'Xóa sự kiện',
             }[action.type]
           }
           onClose={() => setAction(null)}
@@ -494,12 +514,78 @@ export function ActivitiesPage({
                     close={() => setAction(null)}
                   />
                 )}
+                {action.type === 'deleteActivity' && activity.kind === 'trip' && activity.can_manage && (
+                  <DeleteTripActivityForm
+                    club={club}
+                    activity={activity}
+                    close={() => {
+                      setAction(null);
+                      setSelected(null);
+                    }}
+                  />
+                )}
               </>
             )
           )}
         </Modal>
       )}
     </section>
+  );
+}
+
+function DeleteTripActivityForm({
+  club,
+  activity,
+  close,
+}: {
+  club: Club;
+  activity: ClubActivity;
+  close: () => void;
+}) {
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const ok = await club.run(
+      () =>
+        club.bookingRpc('delete_trip_activity', {
+          p_activity: activity.id,
+          p_expected_version: activity.version,
+        }),
+      'Đã xóa sự kiện',
+    );
+    if (ok) close();
+  }
+
+  return (
+    <form className="activity-form" onSubmit={submit}>
+      <div className="alert danger">
+        <div>
+          <strong>Bạn sắp xóa vĩnh viễn “{activity.title}”.</strong>
+          <span>
+            Danh sách tham gia, ghi chú, danh sách chuẩn bị và ảnh bìa sẽ bị
+            xóa. Nếu sự kiện có khoản thu, khoản chi hoặc đã chốt tài chính,
+            hệ thống sẽ từ chối thao tác.
+          </span>
+        </div>
+      </div>
+      <label className="delete-confirmation">
+        <input type="checkbox" required />
+        <span>Tôi hiểu rằng không thể khôi phục sự kiện này.</span>
+      </label>
+      <div className="form-actions">
+        <button
+          type="button"
+          className="btn"
+          disabled={busy(club)}
+          onClick={close}
+        >
+          Giữ lại sự kiện
+        </button>
+        <button type="submit" className="btn btn-danger" disabled={busy(club)}>
+          <Trash2 size={15} />
+          Xóa vĩnh viễn
+        </button>
+      </div>
+    </form>
   );
 }
 
@@ -514,6 +600,7 @@ export function ActivityDetail({
 }) {
   const [tab, setTab] = useState('fees');
   const [exportNotice, setExportNotice] = useState('');
+  const [, navigateRoute] = useAppRoute();
   const calc = a.calculation,
     trip = a.kind === 'trip',
     manager = !!a.can_manage;
@@ -570,7 +657,7 @@ export function ActivityDetail({
         <img
           className="trip-detail-cover"
           src={a.details.cover_url}
-          alt="Ảnh bìa chuyến đi"
+          alt="Ảnh bìa sự kiện"
           referrerPolicy="no-referrer"
           onError={(e) => {
             e.currentTarget.style.display = 'none';
@@ -590,13 +677,24 @@ export function ActivityDetail({
           </p>
         </div>
         {manager && (
-          <button
-            className="btn"
-            onClick={() => onAction({ type: 'settings' })}
-          >
-            <Edit3 size={15} />
-            Thông tin
-          </button>
+          <div className="activity-detail-actions">
+            {trip && (
+              <button
+                className="btn btn-danger"
+                onClick={() => onAction({ type: 'deleteActivity' })}
+              >
+                <Trash2 size={15} />
+                Xóa sự kiện
+              </button>
+            )}
+            <button
+              className="btn"
+              onClick={() => onAction({ type: 'settings' })}
+            >
+              <Edit3 size={15} />
+              Thông tin
+            </button>
+          </div>
         )}
       </div>
       {calc && (
@@ -656,6 +754,22 @@ export function ActivityDetail({
               /người
             </span>
           </div>
+          {a.details.start_date && (
+            <button
+              className="btn trip-calendar-link"
+              onClick={() =>
+                navigateRoute({
+                  page: 'schedule',
+                  week: a.details.start_date,
+                  day: a.details.start_date,
+                })
+              }
+            >
+              <CalendarDays size={16} />
+              Xem sự kiện trên lịch tuần
+              <ArrowRight size={15} />
+            </button>
+          )}
           {a.details.address && <p>{a.details.address}</p>}
           {a.details.deadline && (
             <small>Hạn xác nhận: {bookingTime(a.details.deadline)}</small>
@@ -1487,9 +1601,10 @@ function ActivityForm({
   return (
     <form className="activity-form" onSubmit={submit}>
       <label className="field">
-        <span>{trip ? 'Tên chuyến đi / sự kiện' : 'Tên bảng phí'}</span>
+        <span>{trip ? 'Tên sự kiện / chuyến đi' : 'Tên bảng phí'}</span>
         <input
           name="title"
+          placeholder={trip ? 'Ví dụ: Đi nhậu cuối tuần' : undefined}
           defaultValue={
             a?.title ?? (!trip ? `Cầu lông ${formatDate(date)}` : '')
           }
@@ -1613,7 +1728,7 @@ function ActivityForm({
           </label>
           <div className="form-grid">
             <label className="field">
-              <span>Ngày bắt đầu</span>
+              <span>Ngày tổ chức / bắt đầu</span>
               <input
                 type="date"
                 name="start_date"
@@ -1720,7 +1835,7 @@ function ActivityForm({
             </div>
           )}
           <label className="field">
-            <span>Ghi chú chung</span>
+            <span>Ghi chú chung (giờ hẹn, nội dung, đồ cần mang...)</span>
             <textarea name="note" defaultValue={d?.note} />
           </label>
           {a && (
@@ -1763,7 +1878,7 @@ function ActivityForm({
           a
             ? 'Lưu thông tin'
             : trip
-              ? 'Tạo chuyến đi'
+              ? 'Tạo sự kiện'
               : club.activities?.automatic_fees
                 ? selected.length === 1
                   ? 'Mở / tạo bảng phí'
@@ -2517,12 +2632,16 @@ function TripRegistration({
       {mid && (
         <>
           <div className="trip-own-status">
-            <span>Đăng ký của {memberName(club.members, mid)}</span>
+            <span>
+              Bạn có tham gia không?
+              <small>Đăng ký của {memberName(club.members, mid)}</small>
+            </span>
             <div>
               {(['going', 'not_going', 'unanswered'] as const).map((status) => (
                 <button
                   key={status}
-                  className={`btn ${(own?.status ?? 'unanswered') === status ? 'primary' : ''}`}
+                  className={`btn trip-choice ${(own?.status ?? 'unanswered') === status ? 'is-selected' : ''}`}
+                  aria-pressed={(own?.status ?? 'unanswered') === status}
                   disabled={busy(club) || closed}
                   onClick={() =>
                     void club.run(
@@ -2536,7 +2655,7 @@ function TripRegistration({
                           },
                           p_expected_version: own?.version ?? null,
                         }),
-                      'Đã lưu đăng ký chuyến đi',
+                      'Đã lưu đăng ký sự kiện',
                     )
                   }
                 >
@@ -2546,13 +2665,14 @@ function TripRegistration({
             </div>
             {own && (
               <button
-                className="text-btn"
+                className="text-btn trip-note-button"
                 disabled={closed}
                 onClick={() =>
                   onAction({ type: 'participant', participant: own })
                 }
               >
-                Ghi chú / sửa đăng ký
+                <MessageSquare size={15} />
+                Ghi chú của bạn
               </button>
             )}
             <button
@@ -2565,7 +2685,7 @@ function TripRegistration({
           </div>
           {closed && (
             <p className="form-help">
-              Chuyến đi đang {TRIP_STATUS[a.status].toLowerCase()} hoặc đã hết
+              Sự kiện đang {TRIP_STATUS[a.status].toLowerCase()} hoặc đã hết
               hạn xác nhận. Liên hệ người phụ trách để điều chỉnh.
             </p>
           )}
@@ -2801,7 +2921,7 @@ function ParticipantForm({
         </select>
       </label>
       <label className="field">
-        <span>Ghi chú riêng</span>
+        <span>Ghi chú riêng (ví dụ: đến muộn, có đi cùng...)</span>
         <textarea name="note" defaultValue={p?.note} maxLength={2000} />
       </label>
       {manager && a.fee_status === 'draft' && (

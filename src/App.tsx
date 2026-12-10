@@ -166,6 +166,26 @@ export default function App() {
   const inWeek = club.sessions.filter(
     (s) => s.session_date >= dateKey(start) && s.session_date <= dateKey(end),
   );
+  const weekStart = dateKey(start),
+    weekEnd = dateKey(end);
+  const weekEvents = (club.activities?.activities ?? []).filter((activity) => {
+    if (activity.kind !== 'trip' || activity.status === 'cancelled') return false;
+    const eventStart = activity.details.start_date;
+    if (!eventStart) return false;
+    const eventEnd = activity.details.end_date || eventStart;
+    return eventStart <= weekEnd && eventEnd >= weekStart;
+  });
+  const visibleWeekEvents = day
+    ? weekEvents.filter((activity) => {
+        const eventEnd =
+          activity.details.end_date || activity.details.start_date || '';
+        return (
+          !!activity.details.start_date &&
+          activity.details.start_date <= day &&
+          eventEnd >= day
+        );
+      })
+    : weekEvents;
   const pendingSessions = inWeek.filter((s) => !registrationClosed(s, isAdmin) && club.roster.some((r) => r.session_id === s.id && r.member_id === club.memberId) && !club.attendance.some((a) => a.session_id === s.id && a.member_id === club.memberId && a.status !== 'unanswered'));
   const goingSessions = inWeek.filter((s) => club.attendance.some((a) => a.session_id === s.id && a.member_id === club.memberId && a.status === 'going'));
   const shown = inWeek.filter((s) => (!day || s.session_date === day) && (sessionFilter === 'all' || (sessionFilter === 'pending' ? pendingSessions : goingSessions).some((row) => row.id === s.id)));
@@ -704,13 +724,24 @@ export default function App() {
                 {Array.from({ length: 7 }, (_, i) => {
                   const d = addDays(start, i),
                     key = dateKey(d),
-                    count = inWeek.filter((s) => s.session_date === key).length;
+                    count = inWeek.filter((s) => s.session_date === key).length,
+                    eventCount = weekEvents.filter((activity) => {
+                      const eventEnd =
+                        activity.details.end_date ||
+                        activity.details.start_date ||
+                        '';
+                      return (
+                        !!activity.details.start_date &&
+                        activity.details.start_date <= key &&
+                        eventEnd >= key
+                      );
+                    }).length;
                   return (
                     <button
                       key={key}
                       className={`day ${key === dateKey(vietnamToday()) ? 'is-today' : ''} ${key === day ? 'selected' : ''}`}
                       aria-pressed={key === day}
-                      aria-label={`${formatDate(key, { weekday: 'long', day: 'numeric', month: 'numeric' })}: ${count ? `${count} ca / sân` : 'Chưa có lịch'}`}
+                      aria-label={`${formatDate(key, { weekday: 'long', day: 'numeric', month: 'numeric' })}: ${count ? `${count} ca / sân` : 'Chưa có lịch'}${eventCount ? `, ${eventCount} sự kiện nhóm` : ''}`}
                       onClick={() => setDay(day === key ? null : key)}
                     >
                       <span>{i === 6 ? 'Chủ nhật' : `Thứ ${i + 2}`}</span>
@@ -718,6 +749,9 @@ export default function App() {
                       <small className={count ? 'has-session' : ''}>
                         {count ? `${count} ca` : '—'}
                       </small>
+                      {eventCount > 0 && (
+                        <i className="day-event-dot" aria-hidden="true" />
+                      )}
                     </button>
                   );
                 })}
@@ -731,6 +765,62 @@ export default function App() {
               {club.me && <div className="filter-row personal-session-filters" aria-label="Lọc lịch của tôi">{([
                 ['all', 'Tất cả', inWeek.length], ['pending', 'Chờ tôi phản hồi', pendingSessions.length], ['going', 'Buổi tôi đi', goingSessions.length],
               ] as const).map(([value, label, count]) => <button key={value} aria-pressed={sessionFilter === value} className={sessionFilter === value ? 'selected' : ''} onClick={() => setSessionFilter(value)}>{label} <small>{count}</small></button>)}</div>}
+              <section className="club-events" aria-label="Sự kiện nhóm">
+                <div className="club-events-heading">
+                  <CalendarDays size={20} aria-hidden="true" />
+                  <div>
+                    <strong>Sự kiện nhóm</strong>
+                    <p>Đi nhậu, liên hoan, du lịch — tách riêng với lịch đánh cầu.</p>
+                  </div>
+                  <button
+                    className="club-events-link"
+                    onClick={() => navigateRoute({ page: 'travel' })}
+                  >
+                    Du lịch & sự kiện <ArrowRight size={15} />
+                  </button>
+                </div>
+                {!club.activities ? (
+                  <p className="club-events-empty">
+                    {club.activityError
+                      ? 'Không tải được dữ liệu sự kiện nhóm.'
+                      : 'Đang tải sự kiện nhóm…'}
+                  </p>
+                ) : visibleWeekEvents.length > 0 ? (
+                  <div className="club-event-list">
+                    {visibleWeekEvents.map((activity) => (
+                      <button
+                        key={activity.id}
+                        className="club-event-card"
+                        aria-label={`Mở sự kiện ${activity.title}`}
+                        onClick={() =>
+                          navigateRoute({
+                            page: 'travel',
+                            activity: activity.id,
+                          })
+                        }
+                      >
+                        <span className="club-event-type">SỰ KIỆN</span>
+                        <strong>{activity.title}</strong>
+                        <span>
+                          {activity.details.start_date &&
+                            formatDate(activity.details.start_date)}
+                          {activity.details.end_date &&
+                            activity.details.end_date !== activity.details.start_date &&
+                            ` – ${formatDate(activity.details.end_date)}`}
+                          {activity.details.location &&
+                            ` · ${activity.details.location}`}
+                        </span>
+                        <ArrowRight size={17} aria-hidden="true" />
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="club-events-empty">
+                    Tuần này chưa có sự kiện nhóm. Mở mục Du lịch & sự kiện để
+                    tạo buổi hẹn mới.
+                  </p>
+                )}
+              </section>
               {club.loading ? (
                 <div className="empty-state">
                   <LoaderCircle className="spin" />

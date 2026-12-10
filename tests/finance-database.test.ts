@@ -18,6 +18,7 @@ test('PostgreSQL finance and travel: exact allocation, immutable settlement, rec
     '202611100002_booking_responsibility.sql',
     '202611100003_finance_travel.sql',
     '202612070001_bulk_activity_settlement.sql',
+    '202612100001_delete_trip_activity.sql',
   ]) {
     const sql = await readFile(
       new URL(`../supabase/migrations/${name}`, import.meta.url),
@@ -821,6 +822,14 @@ test('PostgreSQL finance and travel: exact allocation, immutable settlement, rec
       );
       await db.exec('reset role');
       await db.exec(sql);
+      const deleteMigration = await readFile(
+        new URL(
+          '../supabase/migrations/202612100001_delete_trip_activity.sql',
+          import.meta.url,
+        ),
+        'utf8',
+      );
+      await db.exec(deleteMigration);
       await asAdmin();
       assert.equal((await activity(trip)).ledger.length, financial);
       assert.equal((await activity(aid)).finalizations.length, 2);
@@ -889,6 +898,84 @@ test('PostgreSQL finance and travel: exact allocation, immutable settlement, rec
         (await activity(trip)).calculation.total_due,
         before.calculation.total_due,
       );
+    },
+  );
+  await t.test(
+    'Only an authorized manager can permanently delete an event without financial history',
+    async () => {
+      const deletable = await call<string>('create_club_activity', [
+        'trip',
+        'Sự kiện cần xóa',
+        [],
+        { organizer_id: ids.Yến },
+        null,
+      ]);
+      const participant = await call<string>('save_trip_participant', [
+        deletable,
+        null,
+        {
+          member_id: ids.Hiền,
+          status: 'going',
+          note: 'Ghi chú riêng cần xóa',
+        },
+        null,
+        yen,
+      ]);
+      const withParticipant = await activity(deletable);
+      assert.ok(withParticipant.participants.some((p: any) => p.id === participant));
+
+      await asGuest();
+      await assert.rejects(
+        () =>
+          call('delete_trip_activity', [
+            deletable,
+            withParticipant.version,
+            other,
+          ]),
+        /phụ trách|quản trị viên/,
+      );
+      await call('delete_trip_activity', [
+        deletable,
+        withParticipant.version,
+        yen,
+      ]);
+      await asAdmin();
+      assert.equal(await activity(deletable), undefined);
+
+      await db.exec('reset role');
+      const remainingHistory = await db.query<{ count: number }>(
+        'select count(*)::int as count from public.finance_history where activity_id=$1',
+        [deletable],
+      );
+      assert.equal(remainingHistory.rows[0].count, 0);
+      const audit = await db.query<{ deleted_by: string }>(
+        'select deleted_by from private.deleted_trip_activities where activity_id=$1',
+        [deletable],
+      );
+      assert.equal(audit.rows[0].deleted_by, ids.Yến);
+      await asAdmin();
+
+      const blocked = await call<string>('create_club_activity', [
+        'trip',
+        'Sự kiện đã có chi phí',
+        [],
+        { organizer_id: ids.Yến },
+        null,
+      ]);
+      await expense(blocked, 'Khoản chi đã ghi', 100);
+      const blockedActivity = await activity(blocked);
+      await asGuest();
+      await assert.rejects(
+        () =>
+          call('delete_trip_activity', [
+            blocked,
+            blockedActivity.version,
+            yen,
+          ]),
+        /khoản thu, khoản chi|lịch sử chốt tài chính/,
+      );
+      await asAdmin();
+      assert.ok(await activity(blocked));
     },
   );
   await db.close();

@@ -26,6 +26,7 @@ test('Payment QR: storage capabilities, scoped manager writes, independent snaps
     '202611100004_auto_fees_and_covers.sql',
     '202611110003_practical_updates.sql',
     '202611190003_activity_payment_qr.sql',
+    '202612100001_delete_trip_activity.sql',
   ]) {
     const sql = await readFile(
       new URL(`../supabase/migrations/${name}`, import.meta.url),
@@ -1060,6 +1061,69 @@ test('Payment QR: storage capabilities, scoped manager writes, independent snaps
           assert.deepEqual(after.activities, before.activities);
         },
       );
+    },
+  );
+  await t.test(
+    'Deleting an event preserves a QR image reused by another event',
+    async () => {
+      await db.exec('reset role');
+      await db.exec(
+        await readFile(
+          new URL(
+            '../supabase/migrations/202612100001_delete_trip_activity.sql',
+            import.meta.url,
+          ),
+          'utf8',
+        ),
+      );
+      await asAdmin();
+      const source = await call('create_club_activity', [
+        'trip',
+        'Sự kiện nguồn QR',
+        [],
+        { organizer_id: ids.Yến },
+        null,
+      ]);
+      await asGuest();
+      const path = await upload(source);
+      await call('save_activity_payment_settings', [
+        source,
+        { ...account, qr_path: path },
+        0,
+        yen,
+      ]);
+
+      await asAdmin();
+      const otherActivity = await call('create_club_activity', [
+        'trip',
+        'Sự kiện dùng chung QR',
+        [],
+        { organizer_id: ids.Yến },
+        null,
+      ]);
+      await asGuest();
+      await call('save_activity_payment_settings', [
+        otherActivity,
+        { ...account, qr_path: path },
+        0,
+        yen,
+      ]);
+      const sourceVersion = (await activity(source, yen)).version;
+      await call('delete_trip_activity', [source, sourceVersion, yen]);
+      assert.equal(await activity(source, yen), undefined);
+      assert.equal((await activity(otherActivity, yen)).payment.qr_path, path);
+
+      await db.exec('reset role');
+      const uploadRecord = await db.query<{ activity_id: string }>(
+        'select activity_id from private.payment_qr_uploads where path=$1',
+        [path],
+      );
+      assert.equal(uploadRecord.rows[0].activity_id, otherActivity);
+      const storageObject = await db.query(
+        'select 1 from storage.objects where bucket_id=$1 and name=$2',
+        ['payment-qrs', path],
+      );
+      assert.equal(storageObject.rows.length, 1);
     },
   );
   await db.close();

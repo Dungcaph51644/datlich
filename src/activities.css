@@ -202,6 +202,150 @@
   padding: 20px 24px;
   margin-bottom: 24px;
 }
+.event-intro {
+  color: #623b16;
+  background: #fff5e7;
+  border-color: #f0d5ad;
+}
+.event-intro > svg {
+  color: #a45b18;
+}
+.activities-page.trip .activity-card {
+  border-color: #ead9bd;
+}
+.activities-page.trip .activity-card:hover {
+  box-shadow: 0 14px 35px #814a1718;
+}
+.activities-page.trip .activity-card-top > span {
+  color: #89541f;
+}
+.trip-calendar-link {
+  color: #77430f;
+  background: #fff3df;
+  border-color: #edcc9d;
+  margin: 0 0 14px;
+}
+.trip-calendar-link:hover {
+  background: #ffe9c7;
+}
+.club-events {
+  margin: 20px 0;
+  padding: 18px 20px;
+  border: 1px solid #efd6b1;
+  border-left: 4px solid #d7832d;
+  border-radius: 17px;
+  background: #fff8ed;
+}
+.club-events-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #86501c;
+}
+.club-events-heading > svg {
+  flex: none;
+}
+.club-events-heading > div {
+  flex: 1;
+  min-width: 0;
+}
+.club-events-heading strong {
+  display: block;
+  font-size: 13px;
+  color: #543718;
+}
+.club-events-heading p,
+.club-events-empty {
+  margin: 4px 0 0;
+  color: #765d43;
+  font-size: 11px;
+  line-height: 1.7;
+}
+.club-events-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 8px 11px;
+  border: 1px solid #e8c99e;
+  border-radius: 10px;
+  background: #fffdf8;
+  color: #77430f;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  flex: none;
+}
+.club-events-link:hover {
+  background: #ffefd8;
+}
+.club-event-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.club-event-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 5px 10px;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid #edcfaa;
+  border-radius: 12px;
+  background: #fffdf9;
+  color: #563b20;
+  text-align: left;
+  cursor: pointer;
+}
+.club-event-card:hover {
+  border-color: #d7832d;
+  background: #fff1dc;
+}
+.club-event-card > strong {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.club-event-card > span:nth-of-type(2) {
+  grid-column: 2;
+  color: #765d43;
+  font-size: 10px;
+  line-height: 1.6;
+}
+.club-event-card > svg {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  color: #9c5e1e;
+}
+.club-event-type {
+  grid-row: 1 / span 2;
+  align-self: center;
+  padding: 5px 7px;
+  border-radius: 7px;
+  background: #ffedd3;
+  color: #824b14;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+}
+.day-event-dot {
+  display: block;
+  width: 7px;
+  height: 7px;
+  min-height: 7px;
+  border: 1px solid #fff;
+  border-radius: 50%;
+  background: #d7832d;
+  box-shadow: 0 0 0 1px #d7832d;
+}
+.day.selected .day-event-dot {
+  border-color: #244c3b;
+  background: #ffc16f;
+  box-shadow: 0 0 0 1px #ffc16f;
+}
 .activity-intro > svg {
   flex: none;
 }
@@ -224,6 +368,12 @@
   align-items: center;
   justify-content: space-between;
   gap: 20px;
+}
+.activity-detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
 }
 .activity-detail-heading h2 {
   font-size: 28px;
@@ -596,7 +746,8 @@
 }
 .trip-registration {
   padding: 22px;
-  background: #f4f7ed;
+  background: #fff8ee;
+  border: 1px solid #f0ddc2;
   border-radius: 18px;
   margin-top: 24px;
 }
@@ -622,7 +773,17 @@
   margin-top: 20px;
 }
 .trip-own-status > span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   font-size: 12px;
+  font-weight: 700;
+  color: #533819;
+}
+.trip-own-status > span small {
+  font-size: 10px;
+  font-weight: 500;
+  color: #765d43;
 }
 .trip-own-status > div {
   display: flex;
@@ -632,6 +793,39 @@
   min-height: 38px;
   padding: 9px 13px;
   font-size: 11px;
+}
+.trip-registration .trip-choice {
+  border: 1px solid #e6d3b8;
+  background: #fffdfa;
+  color: #654b30;
+}
+.trip-registration .trip-choice:hover:not(:disabled) {
+  background: #fff0d9;
+}
+.trip-registration .trip-choice.is-selected {
+  border-color: #a85b17;
+  background: #a85b17;
+  color: #fff;
+  box-shadow: 0 3px 9px #8c4a192b;
+}
+.trip-registration .trip-choice.is-selected:hover:not(:disabled) {
+  background: #8d4912;
+}
+.trip-note-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid #e8c99e;
+  border-radius: 10px;
+  background: #fffdf8;
+  color: #77430f;
+  font-size: 11px;
+  font-weight: 700;
+}
+.trip-note-button:hover:not(:disabled) {
+  background: #ffefd8;
 }
 .trip-participant-list {
   margin-top: 20px;
@@ -765,6 +959,18 @@
 .activity-form .form-help {
   margin: 0;
   line-height: 1.9;
+}
+.delete-confirmation {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.delete-confirmation input {
+  flex: none;
+  margin-top: 3px;
+  accent-color: #b42318;
 }
 .group-picks {
   max-height: 320px;
@@ -1041,6 +1247,22 @@
     padding: 18px;
     gap: 14px;
   }
+  .club-events {
+    padding: 15px 12px;
+  }
+  .club-events-heading {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .club-events-heading > div {
+    flex-basis: calc(100% - 38px);
+  }
+  .club-events-link {
+    margin-left: 32px;
+  }
+  .club-event-list {
+    grid-template-columns: 1fr;
+  }
   .activity-intro p {
     font-size: 11px;
   }
@@ -1055,7 +1277,11 @@
   .activity-detail-heading h2 {
     font-size: 23px;
   }
-  .activity-detail-heading > .btn {
+  .activity-detail-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .activity-detail-actions > .btn {
     padding: 9px 11px;
     min-height: 38px;
     font-size: 10px;
@@ -1232,6 +1458,11 @@
   }
   .trip-own-status > div {
     width: 100%;
+  }
+  .trip-own-status > div .trip-choice {
+    flex: 1;
+    min-width: 0;
+    padding: 9px 7px;
   }
   .trip-own-status .btn {
     flex: 1;
