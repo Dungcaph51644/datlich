@@ -27,6 +27,7 @@ test('Payment QR: storage capabilities, scoped manager writes, independent snaps
     '202611110003_practical_updates.sql',
     '202611190003_activity_payment_qr.sql',
     '202612100001_delete_trip_activity.sql',
+    '202612100002_storage_api_trip_deletion.sql',
   ]) {
     const sql = await readFile(
       new URL(`../supabase/migrations/${name}`, import.meta.url),
@@ -504,6 +505,15 @@ test('Payment QR: storage capabilities, scoped manager writes, independent snaps
         await readFile(
           new URL(
             '../supabase/migrations/202611190003_activity_payment_qr.sql',
+            import.meta.url,
+          ),
+          'utf8',
+        ),
+      );
+      await db.exec(
+        await readFile(
+          new URL(
+            '../supabase/migrations/202612100002_storage_api_trip_deletion.sql',
             import.meta.url,
           ),
           'utf8',
@@ -1076,6 +1086,15 @@ test('Payment QR: storage capabilities, scoped manager writes, independent snaps
           'utf8',
         ),
       );
+      await db.exec(
+        await readFile(
+          new URL(
+            '../supabase/migrations/202612100002_storage_api_trip_deletion.sql',
+            import.meta.url,
+          ),
+          'utf8',
+        ),
+      );
       await asAdmin();
       const source = await call('create_club_activity', [
         'trip',
@@ -1085,10 +1104,10 @@ test('Payment QR: storage capabilities, scoped manager writes, independent snaps
         null,
       ]);
       await asGuest();
-      const path = await upload(source);
+      const sharedPath = await upload(source);
       await call('save_activity_payment_settings', [
         source,
-        { ...account, qr_path: path },
+        { ...account, qr_path: sharedPath },
         0,
         yen,
       ]);
@@ -1104,26 +1123,83 @@ test('Payment QR: storage capabilities, scoped manager writes, independent snaps
       await asGuest();
       await call('save_activity_payment_settings', [
         otherActivity,
-        { ...account, qr_path: path },
+        { ...account, qr_path: sharedPath },
         0,
         yen,
       ]);
+      const unsharedPath = await upload(source);
+      await call('save_activity_payment_settings', [
+        source,
+        { qr_path: unsharedPath },
+        1,
+        yen,
+      ]);
       const sourceVersion = (await activity(source, yen)).version;
-      await call('delete_trip_activity', [source, sourceVersion, yen]);
+      const prepared = await call<{
+        operation_id: string;
+        assets: { bucket: string; path: string }[];
+      }>('prepare_trip_activity_deletion', [source, sourceVersion, yen]);
+      assert.deepEqual(prepared.assets, [
+        { bucket: 'payment-qrs', path: unsharedPath },
+      ]);
+      assert.equal(
+        await call('can_delete_trip_activity_asset', [
+          'payment-qrs',
+          unsharedPath,
+        ]),
+        true,
+      );
+      assert.equal(
+        await call('can_delete_trip_activity_asset', [
+          'payment-qrs',
+          sharedPath,
+        ]),
+        false,
+      );
+      await assert.rejects(
+        () =>
+          call('complete_trip_activity_deletion', [
+            source,
+            sourceVersion,
+            prepared.operation_id,
+            yen,
+          ]),
+        /chưa xác nhận/,
+      );
+      await db.exec('reset role');
+      await db.query(
+        'delete from storage.objects where bucket_id=$1 and name=$2',
+        ['payment-qrs', unsharedPath],
+      );
+      await asGuest();
+      await call('complete_trip_activity_deletion', [
+        source,
+        sourceVersion,
+        prepared.operation_id,
+        yen,
+      ]);
       assert.equal(await activity(source, yen), undefined);
-      assert.equal((await activity(otherActivity, yen)).payment.qr_path, path);
+      assert.equal(
+        (await activity(otherActivity, yen)).payment.qr_path,
+        sharedPath,
+      );
 
       await db.exec('reset role');
       const uploadRecord = await db.query<{ activity_id: string }>(
         'select activity_id from private.payment_qr_uploads where path=$1',
-        [path],
+        [sharedPath],
       );
       assert.equal(uploadRecord.rows[0].activity_id, otherActivity);
       const storageObject = await db.query(
         'select 1 from storage.objects where bucket_id=$1 and name=$2',
-        ['payment-qrs', path],
+        ['payment-qrs', sharedPath],
       );
       assert.equal(storageObject.rows.length, 1);
+      const removedObject = await db.query(
+        'select 1 from storage.objects where bucket_id=$1 and name=$2',
+        ['payment-qrs', unsharedPath],
+      );
+      assert.equal(removedObject.rows.length, 0);
     },
   );
   await db.close();

@@ -19,6 +19,7 @@ test('PostgreSQL finance and travel: exact allocation, immutable settlement, rec
     '202611100003_finance_travel.sql',
     '202612070001_bulk_activity_settlement.sql',
     '202612100001_delete_trip_activity.sql',
+    '202612100002_storage_api_trip_deletion.sql',
   ]) {
     const sql = await readFile(
       new URL(`../supabase/migrations/${name}`, import.meta.url),
@@ -830,6 +831,15 @@ test('PostgreSQL finance and travel: exact allocation, immutable settlement, rec
         'utf8',
       );
       await db.exec(deleteMigration);
+      await db.exec(
+        await readFile(
+          new URL(
+            '../supabase/migrations/202612100002_storage_api_trip_deletion.sql',
+            import.meta.url,
+          ),
+          'utf8',
+        ),
+      );
       await asAdmin();
       assert.equal((await activity(trip)).ledger.length, financial);
       assert.equal((await activity(aid)).finalizations.length, 2);
@@ -927,16 +937,26 @@ test('PostgreSQL finance and travel: exact allocation, immutable settlement, rec
       await asGuest();
       await assert.rejects(
         () =>
-          call('delete_trip_activity', [
+          call('prepare_trip_activity_deletion', [
             deletable,
             withParticipant.version,
             other,
           ]),
         /phụ trách|quản trị viên/,
       );
-      await call('delete_trip_activity', [
+      const prepared = await call<{
+        operation_id: string;
+        assets: { bucket: string; path: string }[];
+      }>('prepare_trip_activity_deletion', [
         deletable,
         withParticipant.version,
+        yen,
+      ]);
+      assert.deepEqual(prepared.assets, []);
+      await call('complete_trip_activity_deletion', [
+        deletable,
+        withParticipant.version,
+        prepared.operation_id,
         yen,
       ]);
       await asAdmin();
@@ -967,7 +987,7 @@ test('PostgreSQL finance and travel: exact allocation, immutable settlement, rec
       await asGuest();
       await assert.rejects(
         () =>
-          call('delete_trip_activity', [
+          call('prepare_trip_activity_deletion', [
             blocked,
             blockedActivity.version,
             yen,

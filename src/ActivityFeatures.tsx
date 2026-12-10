@@ -36,6 +36,7 @@ import { useAppRoute } from './navigation';
 import { copyText, downloadText } from './userActions';
 import { activityFinancialPeople, buildActivityCsv, buildActivityMessage } from './financeExport';
 import type { useClub } from './useClub';
+import { supabase } from './lib';
 import {
   CHECK_STATUS,
   EXPENSE_CATEGORIES,
@@ -545,11 +546,33 @@ function DeleteTripActivityForm({
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const ok = await club.run(
-      () =>
-        club.bookingRpc('delete_trip_activity', {
+      async () => {
+        const prepared = await club.bookingRpc<{
+          operation_id: string;
+          assets: { bucket: 'trip-covers' | 'payment-qrs'; path: string }[];
+        }>('prepare_trip_activity_deletion', {
           p_activity: activity.id,
           p_expected_version: activity.version,
-        }),
+        });
+        const storage = supabase;
+        if (prepared.assets.length && !storage)
+          throw new Error('Chưa kết nối Supabase Storage để xóa các tệp của sự kiện.');
+        if (storage) {
+          for (const bucket of ['trip-covers', 'payment-qrs'] as const) {
+            const paths = prepared.assets
+              .filter((asset) => asset.bucket === bucket)
+              .map((asset) => asset.path);
+            if (!paths.length) continue;
+            const { error } = await storage.storage.from(bucket).remove(paths);
+            if (error) throw error;
+          }
+        }
+        await club.bookingRpc('complete_trip_activity_deletion', {
+          p_activity: activity.id,
+          p_expected_version: activity.version,
+          p_operation_id: prepared.operation_id,
+        });
+      },
       'Đã xóa sự kiện',
     );
     if (ok) close();
