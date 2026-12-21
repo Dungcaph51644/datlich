@@ -212,19 +212,44 @@ export function ClubMascot({
     const timer = setInterval(tick, 60000);
     document.addEventListener('visibilitychange', tick);
     window.addEventListener('focus', tick);
+    let toast: Element | null = null;
+    const resize =
+      typeof ResizeObserver === 'undefined'
+        ? null
+        : new ResizeObserver(() => check());
     const check = () => {
       const nextBlocked = !!document.querySelector(
         'dialog[open], [role="dialog"][aria-modal="true"]',
       );
-      const height =
-        document.querySelector('.toast')?.getBoundingClientRect().height ?? 0;
+      const current = document.querySelector('.toast');
+      if (toast !== current) {
+        resize?.disconnect();
+        toast = current;
+        if (toast) resize?.observe(toast);
+      }
+      const height = toast?.getBoundingClientRect().height ?? 0;
       const nextLift = height > 0 ? height + 14 : 0;
       if (obstruction.current.blocked !== nextBlocked) setBlocked(nextBlocked);
       if (obstruction.current.lift !== nextLift) setLift(nextLift);
       obstruction.current = { blocked: nextBlocked, lift: nextLift };
     };
     check();
-    const observer = new MutationObserver(check);
+    const selector = 'dialog, [role="dialog"], .toast';
+    const observer = new MutationObserver((records) => {
+      for (const record of records) {
+        if (
+          record.type === 'attributes' ||
+          [...record.addedNodes, ...record.removedNodes].some(
+            (node) =>
+              node instanceof HTMLElement &&
+              (node.matches(selector) || node.querySelector(selector)),
+          )
+        ) {
+          check();
+          return;
+        }
+      }
+    });
     observer.observe(document.body, {
       childList: true,
       subtree: true,
@@ -235,6 +260,7 @@ export function ClubMascot({
     return () => {
       clearInterval(timer);
       observer.disconnect();
+      resize?.disconnect();
       document.removeEventListener('visibilitychange', tick);
       window.removeEventListener('focus', tick);
       window.removeEventListener('resize', check);
@@ -660,16 +686,14 @@ export function ClubMascot({
                 ? 'Thu gọn linh vật Cầu Cầu'
                 : 'Mở lời nhắn và tùy chỉnh linh vật Cầu Cầu'
             }
-            aria-expanded={!!displayed}
+            aria-expanded={manual}
             aria-controls={displayed ? panelId : undefined}
             onClick={() => {
               if (manual) close();
               else {
                 consumeWelcome();
                 setMessage(
-                  latest?.key === message?.key
-                    ? latest
-                    : (reminder ?? greeting),
+                  ready ? (displayed ?? reminder ?? greeting) : greeting,
                 );
                 setManual(true);
               }

@@ -11,6 +11,14 @@ import {
 } from './types';
 import type { useClub } from './useClub';
 
+const updatedAt = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+
 export function AttendanceMemberRow({
   session,
   member,
@@ -33,9 +41,10 @@ export function AttendanceMemberRow({
     (club.account?.role === 'admin' ||
       club.memberId === member.id ||
       !!verifiedAttendanceMember(club));
-  const disabled = !canEdit || !club.online || club.saveState === 'saving';
+  const pending = club.pendingAttendance?.has(`${session.id}:${member.id}`);
+  const disabled = !canEdit || !club.online || pending;
   return (
-    <div className="attendance-row">
+    <div className="attendance-row" aria-busy={pending}>
       <div className="attendee">
         <MemberAvatar id={member.id} name={member.display_name} />
         <div>
@@ -80,13 +89,7 @@ export function AttendanceMemberRow({
         </button>
         <time>
           {row
-            ? new Date(row.updated_at).toLocaleString('vi-VN', {
-                timeZone: 'Asia/Ho_Chi_Minh',
-                day: '2-digit',
-                month: '2-digit',
-                hour: '2-digit',
-                minute: '2-digit',
-              })
+            ? updatedAt.format(new Date(row.updated_at))
             : 'Chưa cập nhật'}
         </time>
       </div>

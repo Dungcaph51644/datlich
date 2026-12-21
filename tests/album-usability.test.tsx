@@ -131,7 +131,7 @@ test('Photo navigation replaces the photo parameter; browser route changes selec
 });
 
 test('A reload warns about a selected upload queue and removing the last unsaved file clears that guard', () => {
-  const view = render(<AlbumUploadDialog albumId={album.id} albums={[album]} online onClose={() => {}} onUploaded={() => {}} write={async () => true} />);
+  const view = render(<AlbumUploadDialog albumId={album.id} albums={[album]} online onClose={() => {}} write={async () => true} />);
   const emptyEvent = new dom.window.Event('beforeunload', { cancelable: true });
   window.dispatchEvent(emptyEvent);
   assert.equal(emptyEvent.defaultPrevented, false);

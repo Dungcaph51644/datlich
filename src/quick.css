@@ -1,25 +1,3 @@
-.identity-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: #eef5e4;
-  border: 1px solid #dce8cb;
-  color: #365c37;
-  padding: 10px 12px;
-  min-height: 43px;
-  border-radius: 9px;
-  font-size: 12px;
-  font-weight: 650;
-  max-width: 185px;
-}
-.identity-button > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.mobile-admin-btn {
-  display: none !important;
-}
 .quick-registration {
   margin-top: 15px;
   padding-top: 15px;
@@ -402,9 +380,6 @@
 .form-actions {
   flex-wrap: wrap;
 }
-.next-card .quick-registration {
-  margin-top: 7px;
-}
 .compact .quick-status-buttons button {
   font-size: 10px;
 }
@@ -431,40 +406,6 @@
   display: none;
 }
 @media (max-width: 760px) {
-  .hero-grid .next-card {
-    order: -1;
-  }
-  .header-actions {
-    gap: 4px;
-  }
-  .identity-button {
-    font-size: 11px;
-    padding: 9px 8px;
-    max-width: 105px;
-    gap: 5px;
-    min-height: 40px;
-  }
-  .identity-button > svg:last-child {
-    display: none;
-  }
-  .header .brand {
-    font-size: 15px;
-  }
-  .header .brand img {
-    width: 33px;
-    height: 33px;
-  }
-  .header .brand-sub {
-    font-size: 8px;
-  }
-  .header .user-name,
-  .header .admin-login,
-  .header-actions > .icon-btn[aria-label='Đăng xuất'] {
-    display: none;
-  }
-  .mobile-admin-btn {
-    display: flex !important;
-  }
   .quick-identity > span {
     font-size: 11px;
   }
@@ -560,24 +501,11 @@
   .quick-note-preview {
     font-size: 12px;
   }
-  .header .nav.open {
-    padding-bottom: 14px;
-  }
   .team-summary .team-group > strong {
     font-size: 11px;
   }
 }
 @media (max-width: 380px) {
-  .identity-button {
-    max-width: 88px;
-    font-size: 10px;
-  }
-  .identity-button > svg {
-    width: 13px;
-  }
-  .header-actions .menu-btn {
-    width: 30px;
-  }
   .quick-status-buttons button,
   .compact .quick-status-buttons button {
     font-size: 11px;

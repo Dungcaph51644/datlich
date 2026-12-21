@@ -55,14 +55,12 @@ export function AlbumUploadDialog({
   albums,
   online,
   onClose,
-  onUploaded,
   write,
 }: {
   albumId: string;
   albums: TeamAlbum[];
   online: boolean;
   onClose: () => void;
-  onUploaded: () => void;
   write: (task: () => Promise<unknown>, success?: string) => Promise<boolean>;
 }) {
   const [selectedAlbumId, setSelectedAlbumId] = useState(albumId);
@@ -227,7 +225,6 @@ export function AlbumUploadDialog({
             confirmed.photo.caption,
           ),
         });
-        onUploaded();
       } else
         update(id, {
           state: 'error',

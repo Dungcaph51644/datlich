@@ -43,6 +43,14 @@ export function AutoNote({
   const dirty = draft.text !== draft.baseText;
   const pending = draft.status === 'saving';
   const conflict = !pending && (row?.note_version ?? 0) > draft.baseVersion;
+  const editor = useRef<HTMLDivElement>(null);
+  const needsAttention =
+    dirty && (conflict || draft.status === 'failed' || disabled);
+  useEffect(() => {
+    if (!needsAttention) return;
+    const panel = editor.current?.closest('details');
+    if (panel) panel.open = true;
+  }, [needsAttention]);
 
   flushRef.current = async (retry = false) => {
     const existing = noteRequests.get(key);
@@ -135,7 +143,7 @@ export function AutoNote({
     updateNote(key, { ...current(), ...patch });
   }
   return (
-    <div className="auto-note">
+    <div className="auto-note" ref={editor}>
       <label>
         <span>
           Ghi chú <small>tự lưu</small>

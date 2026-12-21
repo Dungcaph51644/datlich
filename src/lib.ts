@@ -1,3 +1,4 @@
+import { sessionAttendance } from './attendanceIndex';
 import { createClient } from '@supabase/supabase-js';
 import type {
   Attendance,
@@ -31,12 +32,16 @@ export async function rpc<T = unknown>(
   const { data, error } = await supabase.rpc(name, args);
   if (error) {
     if (error.code === 'PGRST202' && name === 'set_verified_attendance')
-      throw new Error('Máy chủ chưa bật đăng ký và ghi chú hộ cho thành viên đã xác minh. Người phụ trách cần chạy bản cập nhật quyền đăng ký hộ.');
+      throw new Error(
+        'Máy chủ chưa bật đăng ký và ghi chú hộ cho thành viên đã xác minh. Người phụ trách cần chạy bản cập nhật quyền đăng ký hộ.',
+      );
     if (
       error.code === 'PGRST202' &&
       (name === 'quick_create_member' || name === 'quick_create_session')
     )
-      throw new Error('Máy chủ chưa bật tính năng thêm buổi đánh và thành viên bằng tên. Cần cập nhật hệ thống trước khi lưu.');
+      throw new Error(
+        'Máy chủ chưa bật tính năng thêm buổi đánh và thành viên bằng tên. Cần cập nhật hệ thống trước khi lưu.',
+      );
     throw new Error(error.message);
   }
   return data as T;
@@ -84,13 +89,14 @@ export function monday(offset = 0) {
   date.setDate(date.getDate() - ((date.getDay() + 6) % 7) + offset * 7);
   return date;
 }
+const vietnamDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
 export function vietnamToday() {
-  const parts = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Ho_Chi_Minh',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).formatToParts(new Date());
+  const parts = vietnamDate.formatToParts(new Date());
   const get = (part: string) => parts.find((p) => p.type === part)!.value;
   return new Date(`${get('year')}-${get('month')}-${get('day')}T12:00:00`);
 }
@@ -99,6 +105,7 @@ export function addDays(date: Date, days: number) {
   next.setDate(next.getDate() + days);
   return next;
 }
+const formats = new Map<string, Intl.DateTimeFormat>();
 export function formatDate(
   value: string,
   opts: Intl.DateTimeFormatOptions = {
@@ -107,23 +114,23 @@ export function formatDate(
     month: '2-digit',
   },
 ) {
-  return new Date(`${value}T12:00:00`).toLocaleDateString('vi-VN', opts);
+  const key = JSON.stringify(opts);
+  let format = formats.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat('vi-VN', opts);
+    formats.set(key, format);
+  }
+  const date = new Date(`${value}T12:00:00`);
+  return Number.isNaN(date.getTime())
+    ? 'Ngày không hợp lệ'
+    : format.format(date);
 }
 export function summary(
   session: CourtSession,
   roster: Roster[],
   attendance: Attendance[],
 ) {
-  const rows = attendance.filter((a) => a.session_id === session.id);
-  const ids = new Set([
-    ...roster
-      .filter((r) => r.session_id === session.id)
-      .map((r) => r.member_id),
-    ...rows.map((a) => a.member_id),
-  ]);
-  const going = rows.filter((a) => a.status === 'going').length;
-  const no = rows.filter((a) => a.status === 'not_going').length;
-  return { going, no, unanswered: ids.size - going - no, total: ids.size };
+  return sessionAttendance({ roster, attendance }, session.id).counts;
 }
 export function registrationArgs(
   sessionId: string,

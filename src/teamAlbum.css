@@ -1112,24 +1112,6 @@
     transform: translate3d(-10px, -9px, 6px) rotate(-0.8deg);
   }
 }
-@media (min-width: 1441px) {
-  .header-inner {
-    gap: 15px;
-  }
-  .nav {
-    gap: 14px;
-  }
-  .nav > button {
-    font-size: 11px;
-    gap: 5px;
-  }
-  .nav > button svg {
-    width: 15px;
-  }
-  .header-actions {
-    gap: 7px;
-  }
-}
 @media (max-width: 1000px) {
   .album-card-grid {
     gap: 18px;

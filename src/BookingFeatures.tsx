@@ -1,4 +1,4 @@
-import React, { useState, type FormEvent } from 'react';
+import React, { useMemo, useState, type FormEvent } from 'react';
 import { MemberAvatar } from './MemberAvatar';
 import {
   ArrowRight,
@@ -31,6 +31,7 @@ import { Modal } from './Modal';
 import {
   bookingTime,
   bookingWeekEnd,
+  bookingWeekStart,
   currency,
   memberName,
   weekLabel,
@@ -302,7 +303,7 @@ export function BookingHome({
     >
       <div className="booking-home-heading">
         <span className="section-kicker">
-          <BadgeCheck size={14} /> CÓ NGƯỜI LO SÂN, CẢ NHÓM YÊN TÂM
+          <BadgeCheck size={14} /> Phụ trách đặt sân
         </span>
         <button className="text-btn" onClick={onManage}>
           Lịch phân công <ArrowRight size={15} />
@@ -490,6 +491,16 @@ export function BookingPage({ club }: { club: Club }) {
   const admin = club.account?.role === 'admin';
   const today = dateKey(vietnamToday());
   const busy = !club.online || club.saveState === 'saving';
+  const byWeek = useMemo(() => {
+    const weeks = new Map<string, CourtSession[]>();
+    for (const session of club.sessions) {
+      const week = bookingWeekStart(session.session_date);
+      const sessions = weeks.get(week) ?? [];
+      sessions.push(session);
+      weeks.set(week, sessions);
+    }
+    return weeks;
+  }, [club.sessions]);
   const unread = data?.notifications.filter((n) => !n.read_at) ?? [];
   const tabs = [
     { value: 'schedule', label: 'Lịch phân công', Icon: CalendarDays },
@@ -528,10 +539,10 @@ export function BookingPage({ club }: { club: Club }) {
       <div className="section-heading">
         <div>
           <span className="section-kicker">
-            PHÂN CÔNG RÕ RÀNG, LÊN SÂN THẢNH THƠI
+            LỊCH PHÂN CÔNG
           </span>
           <h1>
-            Người lo sân <span className="count-chip">CS · Theo tuần</span>
+            Phụ trách đặt sân <span className="count-chip">Theo tuần</span>
           </h1>
         </div>
         {admin && (
@@ -666,11 +677,7 @@ export function BookingPage({ club }: { club: Club }) {
             {data.assignments
               .filter((a) => past || a.week_end >= today)
               .map((row) => {
-                const sessions = club.sessions.filter(
-                  (s) =>
-                    s.session_date >= row.week_start &&
-                    s.session_date <= row.week_end,
-                );
+                const sessions = byWeek.get(row.week_start) ?? [];
                 const mine = data.verified_member_id === row.member_id;
                 const active = club.members.find(
                   (m) => m.id === row.member_id,

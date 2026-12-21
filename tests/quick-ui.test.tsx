@@ -351,3 +351,97 @@ test('Two mounted editors share a draft and serialize saves when one editor unmo
   await waitFor(() => assert.ok(screen.getByText('Đã lưu')));
   assert.equal(noteDrafts.size, 0);
 });
+
+test('closed summaries only mount the roster on demand and update while expanded', async () => {
+  const ui = render(
+    <QuickRegistration
+      compact
+      session={session}
+      club={club()}
+      onChoose={() => {}}
+    />,
+  );
+  assert.equal(ui.container.querySelectorAll('.team-person').length, 0);
+  fireEvent.click(ui.container.querySelector('.team-summary summary')!);
+  await waitFor(() =>
+    assert.equal(ui.container.querySelectorAll('.team-person').length, 1),
+  );
+  ui.rerender(
+    <QuickRegistration
+      compact
+      session={session}
+      club={club({ attendance: [attendance('Gặp ở sân', 1)] })}
+      onChoose={() => {}}
+    />,
+  );
+  assert.match(
+    ui.container.querySelector('.team-person')!.textContent!,
+    /Gặp ở sân/,
+  );
+  fireEvent.click(ui.container.querySelector('.team-summary summary')!);
+  await waitFor(() =>
+    assert.equal(ui.container.querySelectorAll('.team-person').length, 0),
+  );
+});
+
+test('status lock applies to both copies of a session, not other dates', () => {
+  const shared = club({
+    pendingAttendance: new Set([`${session.id}:${member.id}`]),
+  });
+  const ui = render(
+    <>
+      <QuickRegistration
+        featured
+        session={session}
+        club={shared}
+        onChoose={() => {}}
+      />
+      <QuickRegistration
+        compact
+        session={session}
+        club={shared}
+        onChoose={() => {}}
+      />
+    </>,
+  );
+  assert.equal(
+    ui.container.querySelectorAll('.quick-status-buttons button:disabled')
+      .length,
+    6,
+  );
+  ui.rerender(
+    <QuickRegistration
+      compact
+      session={session}
+      club={club({ pendingAttendance: new Set(['other:member-a']) })}
+      onChoose={() => {}}
+    />,
+  );
+  assert.equal(
+    ui.container.querySelectorAll('.quick-status-buttons button:disabled')
+      .length,
+    0,
+  );
+});
+
+test('a failed note save reopens the collapsed featured editor with its draft and retry button', async () => {
+  const saving = Promise.withResolvers<boolean>();
+  const { container } = render(
+    <QuickRegistration
+      session={session}
+      club={club({ saveAttendance: () => saving.promise })}
+      featured
+      onChoose={() => {}}
+    />,
+  );
+  const panel = container.querySelector('details')!;
+  panel.open = true;
+  const note = screen.getByRole('textbox') as HTMLTextAreaElement;
+  fireEvent.change(note, { target: { value: 'Đi muộn' } });
+  fireEvent.blur(note);
+  panel.open = false;
+  await act(async () => saving.resolve(false));
+  assert.equal(panel.open, true);
+  assert.equal(note.value, 'Đi muộn');
+  assert.ok(screen.getByRole('button', { name: 'Thử lại' }));
+});

@@ -311,8 +311,7 @@
   background: #fff;
   box-shadow: 0 3px 9px #284b2510;
 }
-.booking-tabs small,
-.nav-notification-count {
+.booking-tabs small {
   background: #cce88c;
   color: #46672d;
   padding: 1px 5px;
@@ -919,30 +918,6 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.next-meta > span > small {
-  display: block;
-  font-size: 8px;
-  color: #a3b18f;
-  margin-top: 5px;
-}
-.next-booked-by {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  flex-wrap: wrap;
-  font-size: 9px;
-  color: #97aa7f;
-  margin-top: 13px;
-}
-.next-booked-by strong {
-  color: #819d66;
-  font-weight: 600;
-}
-.next-booking-edit {
-  min-height: 36px;
-  font-size: 10px;
-  margin-top: 10px;
-}
 .cs-badge,
 .attendee .cs-badge {
   display: inline-flex;
@@ -976,51 +951,6 @@
   }
   .rotation-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (min-width: 761px) and (max-width: 1050px) {
-  .header {
-    height: 76px;
-  }
-  .nav {
-    display: none;
-  }
-  .nav.open {
-    display: flex;
-    position: absolute;
-    top: 76px;
-    left: 20px;
-    right: 20px;
-    height: auto;
-    padding: 12px;
-    border-radius: 0 0 18px 18px;
-    flex-wrap: wrap;
-    background: #f9fcf3f5;
-    backdrop-filter: blur(14px);
-    box-shadow: 0 18px 25px #123a3126;
-    gap: 8px;
-  }
-  .nav.open button {
-    flex: 1;
-    justify-content: center;
-    padding: 12px;
-    font-size: 12px;
-  }
-  .nav.open button svg {
-    display: inline;
-  }
-  .nav.open .mobile-admin-btn {
-    display: flex !important;
-    flex-basis: 100%;
-    color: #8ba070;
-  }
-  .menu-btn {
-    display: flex;
-  }
-  .header .admin-login,
-  .header .user-name,
-  .header-actions > .icon-btn[aria-label='Đăng xuất'] {
-    display: none;
   }
 }
 @media (max-width: 760px) {
@@ -1401,16 +1331,6 @@
   .booking-contact-notes p {
     font-size: 11px;
   }
-  .next-booked-by {
-    font-size: 10px;
-  }
-  .next-meta > span > small {
-    font-size: 9px;
-  }
-  .next-booking-edit {
-    min-height: 40px;
-    font-size: 11px;
-  }
   .cs-badge,
   .attendee .cs-badge {
     font-size: 9px;
@@ -1419,12 +1339,5 @@
   }
   .team-person .cs-badge {
     font-size: 8px;
-  }
-  .nav.open {
-    gap: 5px;
-  }
-  .nav.open > button:not(.mobile-admin-btn) {
-    flex: 1 1 38%;
-    font-size: 11px;
   }
 }

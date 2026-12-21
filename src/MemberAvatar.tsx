@@ -1,8 +1,16 @@
-import { createContext, useContext, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import { avatarPath, type MemberHub } from './memberHonors';
 import { memberAvatarUrl } from './memberAvatarUpload';
 
-const MemberStyles = createContext<MemberHub | null>(null);
+const MemberStyles = createContext(
+  new Map<string, MemberHub['profiles'][number]>(),
+);
 export function MemberStyleProvider({
   hub,
   children,
@@ -10,7 +18,13 @@ export function MemberStyleProvider({
   hub: MemberHub | null;
   children: ReactNode;
 }) {
-  return <MemberStyles.Provider value={hub}>{children}</MemberStyles.Provider>;
+  const styles = useMemo(
+    () => new Map(hub?.profiles.map((p) => [p.member_id, p])),
+    [hub],
+  );
+  return (
+    <MemberStyles.Provider value={styles}>{children}</MemberStyles.Provider>
+  );
 }
 export function MemberAvatar({
   id,
@@ -21,8 +35,7 @@ export function MemberAvatar({
   name: string;
   className?: string;
 }) {
-  const hub = useContext(MemberStyles);
-  const profile = hub?.profiles.find((p) => p.member_id === id);
+  const profile = useContext(MemberStyles).get(id);
   const src =
     memberAvatarUrl(profile?.avatar_path) ||
     avatarPath(profile?.avatar_key ?? '');

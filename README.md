@@ -4,7 +4,7 @@ React + TypeScript + Vite, Tailwind và Supabase. Đăng ký cầu lông nhanh: 
 
 ## Huy hiệu vui và avatar
 
-Vào **Thành viên** để xem bộ sưu tập 7 huy hiệu, tiến độ, ghim huy hiệu đã đạt và chọn 4 avatar lầy lội (Jerry, mèo, vịt, ếch). Thành viên đã xác minh được đổi diện mạo của chính mình và bình chọn Cây hài/Đồng đội dễ thương mỗi tháng; chọn tên không cấp quyền này. Avatar và huy hiệu ghim lưu trên máy chủ, dùng chung ở danh sách tên, đăng ký và phân công.
+Vào **Thành viên → Huy hiệu & avatar** để xem bộ sưu tập 7 huy hiệu, tiến độ, ghim huy hiệu đã đạt và chọn 4 avatar lầy lội (Jerry, mèo, vịt, ếch). Thành viên đã xác minh được đổi diện mạo của chính mình và bình chọn Cây hài/Đồng đội dễ thương mỗi tháng; chọn tên không cấp quyền này. Avatar và huy hiệu ghim lưu trên máy chủ, dùng chung ở danh sách tên, đăng ký và phân công.
 
 Chạy [migration huy hiệu](./supabase/migrations/202611260001_member_honors.sql) trên Supabase hiện có rồi triển khai frontend cùng ảnh avatar. Không cần key AI hay Edge Function mới. Xem [tiêu chí, hướng dẫn và prompt ảnh](./docs/member-honors.md). Đã qua kiểm thử tự động cục bộ; cần áp dụng SQL và nghiệm thu đồng bộ hai thiết bị trên dự án thật.
 
@@ -58,7 +58,7 @@ Nếu đã chạy migration ban đầu và kết nối URL/key:
 
 1. Mở [migration nâng cấp](./supabase/migrations/202611100001_quick_registration.sql), sao chép toàn bộ nội dung.
 2. Vào Supabase **SQL Editor → New query**, dán và bấm **Run**. Giữ nguyên thành viên, đăng ký, lịch sử và tài khoản quản trị cũ. Không chạy lại migration ban đầu.
-3. Tải lại website. Nút **Chọn tên** sẽ bật, lần đầu mở danh sách tên.
+3. Tải lại website. Bạn có thể xem lịch ngay. Bấm **Chọn tên** trên thanh đầu trang hoặc **Chọn tên để đăng ký ngay** trên thẻ buổi đánh.
 4. Có thể kiểm tra bằng terminal:
 
    ```sh
@@ -98,8 +98,10 @@ npm run check:connection  # Kiểm tra API đăng ký nhanh
 
 ## Cách dùng nhanh
 
+- Trên điện thoại, thanh dưới mở nhanh **Lịch**, **Việc của tôi**, **Thành viên** và **Tiền sân**. Vào **Thêm** để xem phân công, du lịch, album hoặc đăng nhập quản trị.
+- Trong **Việc của tôi**, bấm một ô thống kê để đến phần tương ứng. Tổng việc chỉ tính đề nghị đổi lượt đang chờ bạn phản hồi. Đề nghị đã gửi vẫn có trong danh sách đặt sân.
 - **Chọn tên:** chọn đúng tên và mã CL-xxxx một lần. Thiết bị chỉ ghi nhớ mã thành viên, không lưu lịch/đăng ký vào localStorage. Đổi tên ở thanh trên cùng. Nếu trình duyệt không cho ghi nhớ, tên vẫn dùng được trong tab hiện tại.
-- **Một chạm đăng ký:** buổi sắp tới có Đi / Không đi / Chưa phản hồi. Mỗi thẻ ca/sân trong tuần cũng có ba nút này. Trên điện thoại, buổi sắp tới đứng trước banner để dễ thao tác.
+- **Một chạm đăng ký:** buổi sắp tới có Đi / Không đi / Chưa phản hồi. Mỗi thẻ ca/sân trong tuần cũng có ba nút này. Bấm **Chi tiết** để xem danh sách hoặc **Thêm ghi chú** để ghi lời nhắn. Nếu tự lưu thất bại, khung ghi chú sẽ mở lại và giữ bản nháp.
 - **Ghi chú tự lưu:** ô ghi chú của buổi sắp tới tự lưu sau khi dừng nhập 700ms hoặc rời ô. Chỉ hiện Đã lưu sau khi máy chủ xác nhận. Nếu lỗi, giữ bản nháp và có Thử lại. Bản nháp còn trong bộ nhớ khi chuyển trang trong ứng dụng; nếu đóng/tải lại khi còn bản nháp, trình duyệt được yêu cầu cảnh báo. Bản nháp không thay thế dữ liệu trên Supabase. Ghi chú trong cửa sổ chi tiết, kể cả khi quản trị sửa thay người khác, cũng dùng cơ chế tự lưu này.
 - **Nhiều ô cùng một ghi chú:** dùng chung bản nháp trong tab và gửi lần lượt, tránh gửi trùng. Nếu thiết bị khác sửa khi đang gõ, chọn Dùng bản mới hoặc Giữ bản của tôi; không ghi đè ngầm.
 - **Ai đi:** mở dòng tổng số người dưới mỗi ca để xem tên, số chỗ còn lại, ghi chú và người Chưa phản hồi/Không đi. Chi tiết buổi vẫn có bảng và thời điểm cập nhật; tên đang chọn được ghim đầu danh sách.
@@ -186,15 +188,19 @@ Frontend nhận INSERT/UPDATE/DELETE qua Realtime, gom sự kiện 120ms rồi l
 
 ## Giao diện thể thao và chuyển động
 
-Giao diện dùng xanh rừng, trắng ngà và lime; banner ảnh cầu lông riêng, tiêu đề lớn, lịch tuần, thẻ thành viên và hộp thoại cùng một phong cách. Trên điện thoại, buổi sắp tới đứng trước banner để đăng ký nhanh; nút trạng thái cao 47px và ô ghi chú dùng cỡ chữ 16px.
+Trang lịch dùng nền sáng, xanh đậm và xanh chanh. Ảnh sân và thẻ đăng ký đặt cạnh nhau trên màn hình rộng, xếp dọc trên điện thoại. Bấm **Xem lịch tuần** để đến phần chọn ngày. Danh sách người đi từng ca chỉ dựng khi mở. Lịch và nút đăng ký hoạt động ngay khi có dữ liệu buổi đánh, trong khi hồ sơ và huy hiệu tiếp tục tải riêng.
 
-Hiệu ứng gồm tiêu đề xuất hiện lần lượt, ảnh nổi/chuyển động nhẹ trong banner, vòng quỹ đạo, dải chữ chạy liên tục, lịch hiện lần lượt, nội dung xuất hiện khi cuộn, phản hồi nút, số người thay đổi sau dữ liệu máy chủ và hộp thoại chuyển cảnh. Hiệu ứng không thay thế trạng thái lưu dữ liệu. Bấm biểu tượng lấp lánh trên thanh đầu trang để giảm/bật hiệu ứng; thiết bị sẽ nhớ lựa chọn. Website cũng tôn trọng cài đặt giảm chuyển động của hệ điều hành và dừng chuyển động nền khi ra khỏi màn hình hoặc ẩn tab.
+Bấm biểu tượng lấp lánh trên thanh đầu trang để bật hoặc giảm chuyển động. Thiết bị nhớ lựa chọn và tôn trọng chế độ giảm chuyển động của hệ điều hành. Lời nhắc tự động của Cầu Cầu chỉ hiện tiêu đề. Bấm linh vật để đọc đầy đủ, mở buổi đánh hoặc tùy chỉnh.
 
-Không thêm thư viện animation. Font Be Vietnam Pro được lưu tại dự án kèm giấy phép OFL; ảnh banner JPEG khoảng 238 KB. [Ghi chú thiết kế và prompt ảnh](./design/visual-refresh.md).
+Font Be Vietnam Pro được lưu trong dự án kèm giấy phép OFL. Trình duyệt chọn ảnh WebP 720 hoặc 1440 pixel theo màn hình, có JPEG dự phòng. Xem [ghi chú ảnh gốc](./design/visual-refresh.md) và [kết quả đo hiệu năng](./docs/project-review-2026-12-21.md).
 
 ## Kiểm thử
 
-- Kiểm tra hiện tại: `npm test` đạt **199/199** trường hợp; `npm run build` thành công. Đây là kiểm thử cục bộ, không thay thế nghiệm thu hai danh tính/thiết bị trên Supabase thật.
+Xem [kết quả kiểm thử bản cập nhật ngày 21/12](./docs/project-review-2026-12-21.md).
+
+### Kết quả các đợt trước
+
+- Bộ kiểm thử tại thời điểm rà soát tháng 11 đạt **199/199** trường hợp. Bản dựng production thành công.
 - PostgreSQL/PGlite: 15 kiểm thử đạt, gồm nâng cấp từ database có dữ liệu, bảo toàn lịch sử, đăng ký không email, giới hạn chỗ, xung đột, kết quả riêng từng ca, quyền quản trị và mẫu lịch.
 - React/JSDOM: 8 kiểm thử đạt, gồm chọn mã khi trùng tên, chờ xác nhận máy chủ, tự lưu, giữ bản nháp sau lỗi/rời ô, xung đột, phục hồi offline, nhiều ô cùng ghi chú gửi lần lượt. Phản hồi máy chủ có kiểm soát phục vụ kiểm tra thời điểm; đây không phải bằng chứng Realtime trên Supabase thật.
 - Trình duyệt với Supabase hiện tại: đã tải được lịch, danh sách thật và API đăng ký nhanh. Trang lịch, thành viên, chọn tên và chi tiết đăng ký không tràn ngang ở 320/390/768/1440px; trang lịch kiểm tra thêm 375/1024px. Đã kiểm tra tìm thành viên, chuyển tuần, nhớ tên sau tải lại, bật/tắt hiệu ứng và nhớ lựa chọn sau tải lại, chế độ giảm chuyển động của hệ điều hành. Không có lỗi JavaScript trong lượt kiểm tra tải lại trang. Lượt làm mới giao diện chỉ đọc dữ liệu thật, không sửa đăng ký của nhóm.

@@ -269,3 +269,27 @@ test('Autosaving a proxy note targets that member and keeps status untouched', a
   assert.equal(writes[0].args.p_expected_note_version, 3);
   assert.equal(writes[0].args.p_note, 'Yến note hộ Hiền đến muộn');
 });
+
+test('a pending attendance write disables only the matching member in the session dialog', () => {
+  const c = club({
+    saveState: 'saving',
+    pendingAttendance: new Set([`${session.id}:${actor.id}`]),
+    booking: { verified_member_id: actor.id },
+  } as Partial<Club>);
+  render(
+    <>
+      {[actor, target].map((member) => (
+        <AttendanceMemberRow
+          key={member.id}
+          session={session}
+          member={member}
+          club={c}
+          locked={false}
+          onNote={() => {}}
+        />
+      ))}
+    </>,
+  );
+  const controls = screen.getAllByRole('button', { name: 'Đi', exact: true }) as HTMLButtonElement[];
+  assert.deepEqual(controls.map((b) => b.disabled), [true, false]);
+});

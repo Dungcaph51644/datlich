@@ -8,12 +8,8 @@ import {
   Search,
   Users,
 } from 'lucide-react';
-import {
-  formatDate,
-  registrationArgs,
-  summary,
-  registrationClosed,
-} from './lib';
+import { formatDate, registrationArgs, registrationClosed } from './lib';
+import { sessionAttendance } from './attendanceIndex';
 import { AutoNote } from './AutoNote';
 import { CSBadge } from './BookingFeatures';
 export { AutoNote } from './AutoNote';
@@ -60,8 +56,7 @@ export function MemberPicker({
         {club.members
           .filter(
             (m) =>
-              m.active &&
-              matchesSearch(`${m.display_name} ${m.code}`, query),
+              m.active && matchesSearch(`${m.display_name} ${m.code}`, query),
           )
           .map((m) => (
             <button
@@ -88,11 +83,11 @@ export function MemberPicker({
       {club.quickReady &&
         !club.members.some(
           (m) =>
-            m.active &&
-            matchesSearch(`${m.display_name} ${m.code}`, query),
+            m.active && matchesSearch(`${m.display_name} ${m.code}`, query),
         ) && (
           <p className="form-help">
-            Không thấy tên phù hợp. Nhờ một thành viên trong nhóm chọn tên của họ rồi thêm bạn.
+            Không thấy tên phù hợp. Nhờ một thành viên trong nhóm chọn tên của
+            họ rồi thêm bạn.
           </p>
         )}
     </div>
@@ -104,25 +99,34 @@ export function QuickRegistration({
   club,
   onChoose,
   compact = false,
+  featured = false,
 }: {
   session: CourtSession;
   club: Club;
   onChoose: () => void;
   compact?: boolean;
+  featured?: boolean;
 }) {
-  const [pending, setPending] = useState(false);
-  const row = club.attendance.find(
-    (a) => a.session_id === session.id && a.member_id === club.memberId,
-  );
+  const [submitting, setPending] = useState(false);
+  const pending =
+    submitting || club.pendingAttendance?.has(`${session.id}:${club.memberId}`);
+  const index = sessionAttendance(club, session.id);
+  const row = club.memberId ? index.rows.get(club.memberId) : undefined;
   const mine = club.me;
   const status = row?.status ?? 'unanswered';
   const closed = registrationClosed(session, club.account?.role === 'admin');
-  const eligible =
-    !!mine &&
-    club.roster.some(
-      (r) => r.session_id === session.id && r.member_id === mine.id,
-    );
+  const eligible = !!mine && index.eligible.has(mine.id);
   const disabled = !!closed || !club.online || !eligible;
+  const note = mine && (
+    <AutoNote
+      key={`${session.id}:${mine.id}`}
+      session={session}
+      memberId={mine.id}
+      row={row}
+      club={club}
+      disabled={!club.online}
+    />
+  );
   return (
     <div className={`quick-registration ${compact ? 'compact' : ''}`}>
       {mine ? (
@@ -176,15 +180,17 @@ export function QuickRegistration({
             <p className="form-help">Bạn chưa thuộc danh sách của buổi này.</p>
           ) : compact ? (
             row?.note && <p className="quick-note-preview">{row.note}</p>
+          ) : featured ? (
+            <details className="fixture-note" key={mine.id}>
+              <summary>
+                <Edit3 size={14} />
+                {row?.note ? 'Xem và sửa ghi chú' : 'Thêm ghi chú'}
+                <ChevronDown size={15} />
+              </summary>
+              {note}
+            </details>
           ) : (
-            <AutoNote
-              key={`${session.id}:${mine.id}`}
-              session={session}
-              memberId={mine.id}
-              row={row}
-              club={club}
-              disabled={!club.online}
-            />
+            note
           )}
         </>
       ) : (
@@ -197,7 +203,7 @@ export function QuickRegistration({
           Chọn tên để đăng ký ngay
         </button>
       )}
-      {club.quickReady && (
+      {club.quickReady && !featured && (
         <TeamSummary session={session} club={club} compact={compact} />
       )}
     </div>
@@ -213,22 +219,13 @@ function TeamSummary({
   club: Club;
   compact: boolean;
 }) {
-  const counts = summary(session, club.roster, club.attendance);
-  const roster = club.members.filter((m) =>
-    club.roster.some(
-      (r) => r.session_id === session.id && r.member_id === m.id,
-    ),
-  );
-  const going = roster.filter((m) =>
-    club.attendance.some(
-      (a) =>
-        a.session_id === session.id &&
-        a.member_id === m.id &&
-        a.status === 'going',
-    ),
-  );
+  const [open, setOpen] = useState(false);
+  const { counts, eligible, rows } = sessionAttendance(club, session.id);
   return (
-    <details className="team-summary">
+    <details
+      className="team-summary"
+      onToggle={(event) => setOpen(event.currentTarget.open)}
+    >
       <summary>
         <span>
           <Users size={14} />
@@ -242,6 +239,35 @@ function TeamSummary({
         </span>
         <ChevronDown size={15} />
       </summary>
+      {open && (
+        <TeamDetails
+          roster={club.members.filter((member) => eligible.has(member.id))}
+          session={session}
+          rows={rows}
+          counts={counts}
+          compact={compact}
+        />
+      )}
+    </details>
+  );
+}
+
+function TeamDetails({
+  roster,
+  session,
+  rows,
+  counts,
+  compact,
+}: {
+  roster: Club['members'];
+  session: CourtSession;
+  rows: ReturnType<typeof sessionAttendance>['rows'];
+  counts: ReturnType<typeof sessionAttendance>['counts'];
+  compact: boolean;
+}) {
+  const going = roster.filter((m) => rows.get(m.id)?.status === 'going');
+  return (
+    <>
       {!!going.length && (
         <p className="going-names">
           {going.map((m) => m.display_name).join(' · ')}
@@ -254,16 +280,9 @@ function TeamSummary({
         <div className="team-group" key={status}>
           <strong>{STATUS_LABELS[status]}</strong>
           {roster
-            .filter(
-              (m) =>
-                (club.attendance.find(
-                  (a) => a.session_id === session.id && a.member_id === m.id,
-                )?.status ?? 'unanswered') === status,
-            )
+            .filter((m) => (rows.get(m.id)?.status ?? 'unanswered') === status)
             .map((m) => {
-              const a = club.attendance.find(
-                (a) => a.session_id === session.id && a.member_id === m.id,
-              );
+              const a = rows.get(m.id);
               return (
                 <div className="team-person" key={m.id}>
                   <span>
@@ -282,7 +301,7 @@ function TeamSummary({
           Mở chi tiết buổi đánh để xem thời điểm cập nhật của từng người.
         </p>
       )}
-    </details>
+    </>
   );
 }
 
@@ -302,9 +321,7 @@ export function BulkRegistration({
     (s) =>
       !registrationClosed(s, club.account?.role === 'admin') &&
       (!club.memberId ||
-        club.roster.some(
-          (r) => r.session_id === s.id && r.member_id === club.memberId,
-        )),
+        sessionAttendance(club, s.id).eligible.has(club.memberId)),
   );
   const valid = selected.filter((id) => eligible.some((s) => s.id === id));
   if (!club.quickReady || eligible.length < 2) return null;
@@ -358,7 +375,14 @@ export function BulkRegistration({
               <button
                 className={`btn ${status === 'going' ? 'btn-dark' : 'btn-soft'}`}
                 key={status}
-                disabled={!valid.length || pending || !club.online}
+                disabled={
+                  !valid.length ||
+                  pending ||
+                  !club.online ||
+                  valid.some((id) =>
+                    club.pendingAttendance?.has(`${id}:${club.memberId}`),
+                  )
+                }
                 onClick={async () => {
                   setPending(true);
                   try {

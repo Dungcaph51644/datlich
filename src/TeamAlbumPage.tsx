@@ -87,10 +87,17 @@ export function TeamAlbumContent({ store, motionEnabled = true, photoUrl = album
     (p) => !p.deleted_at && activeIds.has(p.album_id),
   );
   const album = activeAlbums.find((a) => a.id === selected);
+  const searchTerm = normalizeSearch(query);
+  const photosByAlbum = new Map<string, AlbumPhoto[]>();
+  for (const photo of activePhotos) {
+    const group = photosByAlbum.get(photo.album_id) ?? [];
+    group.push(photo);
+    photosByAlbum.set(photo.album_id, group);
+  }
   const shownAlbums = activeAlbums.filter(
     (a) =>
       (kind === 'all' || a.kind === kind) &&
-      normalizeSearch(`${a.title} ${a.description}`).includes(normalizeSearch(query)),
+      normalizeSearch(`${a.title} ${a.description}`).includes(searchTerm),
   );
   const shownIds = new Set(shownAlbums.map((a) => a.id));
   const shownPhotos = activePhotos.filter((p) =>
@@ -169,7 +176,7 @@ export function TeamAlbumContent({ store, motionEnabled = true, photoUrl = album
     <section className="team-album-page">
       <div className="album-topline">
         <span>
-          <span className="album-live-dot" /> OUR SHARED MEMORIES
+          <span className="album-live-dot" /> KỶ NIỆM CHUNG
         </span>
         <div className="album-sync" role="status">
           {!store.online ? (
@@ -205,19 +212,16 @@ export function TeamAlbumContent({ store, motionEnabled = true, photoUrl = album
       </div>
       <header className="album-heading">
         <div>
-          <span className="album-eyebrow">CẦU LÔNG VÀ NHỮNG NGƯỜI BẠN</span>
+          <span className="album-eyebrow">ALBUM ĐỘI</span>
           <h1>
-            Chơi hết mình.
-            <br />
-            <span>Giữ từng khoảnh khắc.</span>
+            Khoảnh khắc <span>của đội.</span>
             <span className="album-title-spark" aria-hidden="true">
               ✳
             </span>
           </h1>
           <p>
             Trên sân, ngoài sân, và mọi chuyến đi cùng nhau.
-            <br />
-            Một góc nhỏ dành cho những kỷ niệm lớn.
+
           </p>
         </div>
         <div className="album-heading-aside">
@@ -428,7 +432,7 @@ export function TeamAlbumContent({ store, motionEnabled = true, photoUrl = album
           )}
           <div id="album-collection" className="album-collection-heading">
             <div>
-              <span className="album-eyebrow">THE GOOD TIMES, TOGETHER</span>
+              <span className="album-eyebrow">THƯ VIỆN ẢNH</span>
               <h2>
                 {album ? 'Những khoảnh khắc' : 'Bộ sưu tập của đội'}
                 <sup>{album ? shownPhotos.length : shownAlbums.length}</sup>
@@ -441,7 +445,7 @@ export function TeamAlbumContent({ store, motionEnabled = true, photoUrl = album
           {!album ? (
             <div className="album-card-grid">
               {shownAlbums.slice(0, limit).map((a) => {
-                const items = activePhotos.filter((p) => p.album_id === a.id);
+                const items = photosByAlbum.get(a.id) ?? [];
                 const cover =
                   items.find((p) => p.id === a.cover_photo_id) ?? items[0];
                 return (
@@ -816,7 +820,6 @@ export function TeamAlbumContent({ store, motionEnabled = true, photoUrl = album
           online={store.online}
           write={store.write}
           onClose={() => setUpload(null)}
-          onUploaded={() => void store.reload()}
         />
       )}
       {lightbox && linkedPhoto && !linkError && shownPhotos.some((photo) => photo.id === lightbox) && (

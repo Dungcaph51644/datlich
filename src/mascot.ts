@@ -1,3 +1,4 @@
+import { sessionAttendance } from './attendanceIndex';
 import type { AttendanceStatus, Snapshot } from './types';
 
 export type MascotMood =
@@ -294,13 +295,9 @@ export function mascotReminder(
         sessionTime(b.session_date, b.start_time),
     );
   for (const s of upcoming) {
-    const status: AttendanceStatus =
-      data.attendance.find(
-        (a) => a.session_id === s.id && a.member_id === memberId,
-      )?.status ?? 'unanswered';
-    const eligible = data.roster.some(
-      (r) => r.member_id === memberId && r.session_id === s.id,
-    );
+    const group = sessionAttendance(data, s.id);
+    const status: AttendanceStatus = group.rows.get(memberId)?.status ?? 'unanswered';
+    const eligible = group.eligible.has(memberId);
     if (!eligible || status === 'not_going') continue;
     const key = `${today}:${memberId}:${s.id}:${s.session_date}:${s.start_time}:${s.venue}:${s.booking_status}`;
     if (s.session_date === today && status === 'going')
@@ -323,20 +320,12 @@ export function mascotReminder(
       };
   }
   for (const s of upcoming) {
-    const status =
-      data.attendance.find(
-        (a) => a.session_id === s.id && a.member_id === memberId,
-      )?.status ?? 'unanswered';
-    const count =
-      s.going_count ??
-      data.attendance.filter(
-        (a) => a.session_id === s.id && a.status === 'going',
-      ).length;
+    const group = sessionAttendance(data, s.id);
+    const status = group.rows.get(memberId)?.status ?? 'unanswered';
+    const count = s.going_count ?? group.counts.going;
     if (
       status !== 'unanswered' ||
-      !data.roster.some(
-        (r) => r.member_id === memberId && r.session_id === s.id,
-      ) ||
+      !group.eligible.has(memberId) ||
       sessionTime(s.session_date, s.start_time) <= now.getTime() ||
       sessionTime(s.session_date, s.start_time) - now.getTime() >
         7 * 86400000 ||

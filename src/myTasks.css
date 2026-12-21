@@ -1,7 +1,7 @@
 .my-tasks-page { padding-block: 32px 64px; }
 .my-tasks-page h1 { font-size: clamp(28px, 4vw, 42px); }
 .task-overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 22px 0 28px; }
-.task-overview > div { display: flex; flex-direction: column; gap: 6px; padding: 20px; border: 1px solid #dde6d8; border-radius: 18px; background: #f2f7e9; }
+.task-overview > button { text-align: left; display: flex; flex-direction: column; gap: 6px; padding: 20px; border: 1px solid #dde6d8; border-radius: 18px; background: #f2f7e9; }
 .task-overview strong { font-size: 28px; color: #173d2d; }
 .task-overview span { font-size: 12px; color: #556756; }
 .my-tasks-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }

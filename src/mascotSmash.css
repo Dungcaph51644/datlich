@@ -1,7 +1,7 @@
 .mascot-smash {
   --smash-size: clamp(150px, 36vmin, 260px);
-  --smash-start-x: calc(-50vw + max(20px, env(safe-area-inset-left)) + 64px);
-  --smash-start-y: calc(50dvh - max(20px, env(safe-area-inset-bottom)) - 72px);
+  --smash-start-x: calc(-50vw + max(6px, env(safe-area-inset-left)) + 38px);
+  --smash-start-y: calc(50dvh - 55px);
   position: fixed;
   inset: 0;
   z-index: 84;
@@ -389,12 +389,10 @@
     opacity: 1;
   }
 }
-@media (max-width: 600px) {
+@media (max-width: 700px) {
   .mascot-smash {
-    --smash-start-x: calc(-50vw + max(12px, env(safe-area-inset-left)) + 49px);
-    --smash-start-y: calc(
-      50dvh - max(12px, env(safe-area-inset-bottom)) - 57px
-    );
+    --smash-start-x: calc(-50vw + var(--gutter) + 17px);
+    --smash-start-y: calc(-50dvh + 32px);
   }
 }
 @media (prefers-reduced-motion: reduce) {

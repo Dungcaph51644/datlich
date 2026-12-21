@@ -10,32 +10,23 @@ import {
 import {
   ArrowRight,
   ArrowUpRight,
-  BadgeCheck,
   CalendarDays,
   Check,
   ChevronLeft,
   ChevronRight,
   CircleCheck,
-  ClipboardList,
   Clock3,
   Copy,
   Edit3,
   History,
   Info,
-  Images,
-  LayoutGrid,
   LoaderCircle,
   LogIn,
-  LogOut,
   MapPin,
-  Menu,
-  Mountain,
   Plus,
-  Search,
   ShieldCheck,
   Trash2,
   Users,
-  Wallet,
   Wifi,
   WifiOff,
   X,
@@ -61,9 +52,11 @@ import {
   type CourtSession,
   type Member,
 } from './types';
+import { needsReply, sessionAttendance } from './attendanceIndex';
+import { ClubNavigation } from './ClubNavigation';
+import { ScheduleSpotlight } from './ScheduleSpotlight';
 import { useClub } from './useClub';
-import { MemberAvatar, MemberStyleProvider } from './MemberAvatar';
-import { MemberHubPanel, MemberHonorSummary } from './MemberHonorsPanel';
+import { MemberStyleProvider } from './MemberAvatar';
 import './memberHonors.css';
 import { Modal } from './Modal';
 import {
@@ -84,15 +77,12 @@ import {
   QuickRegistration,
 } from './QuickRegistration';
 import {
-  MomentumStrip,
-  MotionToggle,
-  SportsHero,
   scrollToClubSection,
   useMotionPreference,
   useSportMotion,
 } from './SportUI';
 import { navigateRoute, routeMonday, routeUrl, useAppRoute, type AppPage } from './navigation';
-import { matchesSearch } from './search';
+import { MemberDirectory } from './MemberDirectory';
 import { copyText } from './userActions';
 import { MyTasks } from './MyTasks';
 import { ClubMascot, useMascotPreferences } from './ClubMascot';
@@ -100,11 +90,13 @@ import './myTasks.css';
 import { mergeConflictFields, memberFormValues, sessionFormValues, VersionConflict } from './VersionConflict';
 
 const ActivitiesPage = lazy(() =>
-  import('./ActivityFeatures').then((module) => ({
+  Promise.all([import('./ActivityFeatures'), import('./activityPayment.css')]).then(([module]) => ({
     default: module.ActivitiesPage,
   })),
 );
-const TeamAlbumPage = lazy(() => import('./TeamAlbumPage'));
+const TeamAlbumPage = lazy(() =>
+  Promise.all([import('./TeamAlbumPage'), import('./album.css')]).then(([module]) => module),
+);
 type Club = ReturnType<typeof useClub>;
 type ModalState =
   | { type: 'login' }
@@ -130,45 +122,31 @@ export default function App() {
   const setWeek = (value: number) => navigateRoute({ page: 'schedule', week: dateKey(monday(value)), day: undefined, session: undefined });
   const [modal, setModal] = useState<ModalState>(null);
   const [creationIntent, setCreationIntent] = useState<'session' | 'member' | null>(null);
-  const [search, setSearch] = useState('');
-  const [showInactive, setShowInactive] = useState(false);
-  const [mobileMenu, setMobileMenu] = useState(false);
-  const navigateFooter = (value: AppPage) => {
+  const navigatePage = (value: AppPage) => {
     setPage(value);
-    setMobileMenu(false);
+    if (page === value) window.scrollTo({ top: 0, behavior: 'instant' });
   };
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [page]);
   const day = route.day ?? null;
   const setDay = (value: string | null) => navigateRoute({ page: 'schedule', day: value ?? undefined });
   const [sessionFilter, setSessionFilter] = useState<'all' | 'pending' | 'going'>('all');
+  useEffect(() => setSessionFilter('all'), [club.memberId]);
   const [motionEnabled, setMotionEnabled] = useMotionPreference();
   const [mascotPreferences, updateMascotPreferences] = useMascotPreferences();
   const [mascotWelcomed, setMascotWelcomed] = useState(false);
   const markMascotWelcomed = useCallback(() => setMascotWelcomed(true), []);
   useSportMotion(page, week, motionEnabled);
   const isAdmin = club.account?.role === 'admin';
-  const mine = club.me;
-  const askedIdentity = useRef(false);
-  useEffect(() => {
-    if (
-      page === 'schedule' &&
-      club.quickReady &&
-      !club.loading &&
-      !club.me &&
-      !askedIdentity.current &&
-      !modal
-    ) {
-      askedIdentity.current = true;
-      setModal({ type: 'choose' });
-    }
-  }, [page, club.quickReady, club.loading, club.me, modal]);
   const start = monday(week),
     end = addDays(start, 6);
-  const inWeek = club.sessions.filter(
-    (s) => s.session_date >= dateKey(start) && s.session_date <= dateKey(end),
-  );
-  const weekStart = dateKey(start),
-    weekEnd = dateKey(end);
-  const weekEvents = (club.activities?.activities ?? []).filter((activity) => {
+  const weekStart = dateKey(start), weekEnd = dateKey(end);
+  const today = dateKey(vietnamToday());
+  const inWeek = page === 'schedule' ? club.sessions.filter(
+    (s) => s.session_date >= weekStart && s.session_date <= weekEnd,
+  ) : [];
+  const weekEvents = (page === 'schedule' ? club.activities?.activities ?? [] : []).filter((activity) => {
     if (activity.kind !== 'trip' || activity.status === 'cancelled') return false;
     const eventStart = activity.details.start_date;
     if (!eventStart) return false;
@@ -186,14 +164,16 @@ export default function App() {
         );
       })
     : weekEvents;
-  const pendingSessions = inWeek.filter((s) => !registrationClosed(s, isAdmin) && club.roster.some((r) => r.session_id === s.id && r.member_id === club.memberId) && !club.attendance.some((a) => a.session_id === s.id && a.member_id === club.memberId && a.status !== 'unanswered'));
-  const goingSessions = inWeek.filter((s) => club.attendance.some((a) => a.session_id === s.id && a.member_id === club.memberId && a.status === 'going'));
+  const pendingSessions = inWeek.filter((s) =>
+    !registrationClosed(s, isAdmin) && needsReply(club, s.id, club.memberId));
+  const goingSessions = inWeek.filter((s) =>
+    club.memberId && sessionAttendance(club, s.id).rows.get(club.memberId)?.status === 'going');
   const shown = inWeek.filter((s) => (!day || s.session_date === day) && (sessionFilter === 'all' || (sessionFilter === 'pending' ? pendingSessions : goingSessions).some((row) => row.id === s.id)));
-  const next = club.sessions.find(
+  const next = page === 'schedule' ? club.sessions.find(
     (s) =>
       s.booking_status !== 'cancelled' &&
       new Date(`${s.session_date}T${s.end_time}+07:00`) > new Date(),
-  );
+  ) : undefined;
   const busy = club.saveState === 'saving' || !club.online || !configured;
   const handledSessionRoute = useRef<string | null>(null);
   useEffect(() => {
@@ -223,12 +203,6 @@ export default function App() {
       setModal({ type: 'choose' });
     }
   }
-  function register(session?: CourtSession) {
-    if (!club.memberId && club.quickReady) setModal({ type: 'choose' });
-    else if (!club.quickReady && !club.account) setModal({ type: 'login' });
-    else if (session) scrollToClubSection('next-registration', 'center');
-    else scrollToClubSection('weekly');
-  }
   async function copyWeek() {
     if (
       !window.confirm(
@@ -250,188 +224,26 @@ export default function App() {
   return (
     <MemberStyleProvider hub={club.memberHub ?? null}>
       <div className="scroll-progress" aria-hidden="true" />
-      <header className="header">
-        <div className="header-inner">
-          <a
-            className="brand"
-            href="#"
-            onClick={(e) => {
-              e.preventDefault();
-              setPage('schedule');
-            }}
-          >
-            <img src="/shuttle.svg" alt="" />
-            <span>
-              Cầu lông<span className="brand-sub">và những người bạn</span>
-            </span>
-          </a>
-          <nav
-            className={mobileMenu ? 'nav open' : 'nav'}
-            aria-label="Điều hướng chính"
-          >
-            <button
-              className={page === 'schedule' ? 'active' : ''}
-              onClick={() => {
-                setPage('schedule');
-                setMobileMenu(false);
-              }}
-            >
-              <CalendarDays size={17} />
-              Lịch đánh cầu
-            </button>
-            <button
-              className={page === 'tasks' ? 'active' : ''}
-              onClick={() => {
-                setPage('tasks');
-                setMobileMenu(false);
-              }}
-            >
-              <ClipboardList size={17} /> Việc của tôi
-            </button>
-            <button
-              className={page === 'members' ? 'active' : ''}
-              onClick={() => {
-                setPage('members');
-                setMobileMenu(false);
-              }}
-            >
-              <Users size={17} />
-              Thành viên
-            </button>
-            <button
-              className={page === 'booking' ? 'active' : ''}
-              onClick={() => {
-                setPage('booking');
-                setMobileMenu(false);
-              }}
-            >
-              <BadgeCheck size={17} />
-              Phân công CS
-              {!!club.booking?.notifications.filter((n) => !n.read_at)
-                .length && (
-                <small className="nav-notification-count">
-                  {club.booking.notifications.filter((n) => !n.read_at).length}
-                </small>
-              )}
-            </button>
-            {isAdmin && (
-              <button
-                className={page === 'history' ? 'active' : ''}
-                onClick={() => {
-                  setPage('history');
-                  setMobileMenu(false);
-                }}
-              >
-                <History size={17} />
-                Lịch sử
-              </button>
-            )}
-            <button
-              className={page === 'finance' ? 'active' : ''}
-              onClick={() => {
-                setPage('finance');
-                setMobileMenu(false);
-              }}
-            >
-              <Wallet size={17} /> Tiền sân
-            </button>
-            <button
-              className={page === 'travel' ? 'active' : ''}
-              onClick={() => {
-                setPage('travel');
-                setMobileMenu(false);
-              }}
-            >
-              <Mountain size={17} /> Du lịch & sự kiện
-            </button>
-            <button
-              className={page === 'album' ? 'active' : ''}
-              onClick={() => {
-                setPage('album');
-                setMobileMenu(false);
-                if (modal?.type === 'choose') setModal(null);
-              }}
-            >
-              <Images size={17} /> Album đội
-            </button>
-            <button
-              className="mobile-admin-btn"
-              onClick={() => {
-                setMobileMenu(false);
-                if (club.user)
-                  void club.run(async () => {
-                    const { error } = await supabase!.auth.signOut();
-                    if (error) throw error;
-                  }, 'Đã đăng xuất quản trị');
-                else setModal({ type: 'login' });
-              }}
-            >
-              <ShieldCheck size={17} />
-              {club.user ? 'Đăng xuất quản trị' : 'Đăng nhập quản trị'}
-            </button>
-          </nav>
-          <div className="header-actions">
-            <MotionToggle
-              enabled={motionEnabled}
-              onToggle={() => setMotionEnabled(!motionEnabled)}
-            />
-            <button
-              className="identity-button"
-              disabled={!club.quickReady}
-              onClick={() => setModal({ type: 'choose' })}
-            >
-              <Users size={16} />
-              <span>{mine ? mine.display_name : 'Chọn tên'}</span>
-              <Edit3 size={12} />
-            </button>
-            {club.user ? (
-              <>
-                <span className="user-name">
-                  {isAdmin && <ShieldCheck size={15} />}
-                </span>
-                <button
-                  className="icon-btn"
-                  title="Đăng xuất"
-                  aria-label="Đăng xuất"
-                  onClick={() =>
-                    void club.run(async () => {
-                      const { error } = await supabase!.auth.signOut();
-                      if (error) throw error;
-                    }, 'Đã đăng xuất')
-                  }
-                >
-                  <LogOut size={18} />
-                </button>
-              </>
-            ) : (
-              <button
-                className="icon-btn admin-login"
-                title="Đăng nhập quản trị"
-                aria-label="Đăng nhập quản trị"
-                onClick={() => setModal({ type: 'login' })}
-              >
-                <ShieldCheck size={18} />
-              </button>
-            )}
-            <button
-              className="icon-btn menu-btn"
-              aria-label="Mở điều hướng"
-              aria-expanded={mobileMenu}
-              onClick={() => setMobileMenu(!mobileMenu)}
-            >
-              <Menu size={23} />
-            </button>
-          </div>
-        </div>
-      </header>
-
+      <ClubNavigation
+        club={club}
+        page={page}
+        motion={motionEnabled}
+        onMotion={() => setMotionEnabled(!motionEnabled)}
+        navigate={navigatePage}
+        onChoose={() => setModal({ type: 'choose' })}
+        onAccount={() => {
+          if (!club.user) setModal({ type: 'login' });
+          else void club.run(async () => {
+            const { error } = await supabase!.auth.signOut();
+            if (error) throw error;
+          }, 'Đã đăng xuất');
+        }}
+      />
       <main data-page={page}>
         {page !== 'album' && (
           <>
-            <div className="topline">
-              <span>
-                <span className="tiny-dot" /> HẸN NHAU TRÊN SÂN
-              </span>
+            <div className="club-status">
+              <span><CalendarDays size={15} /><time dateTime={today}>{formatDate(today, { weekday: 'long' })}, {formatDate(today, { day: 'numeric', month: 'long', year: 'numeric' })}</time></span>
               <Connection club={club} />
             </div>
             {club.me && club.booking?.verified_member_id && club.me.id !== club.booking.verified_member_id && (
@@ -501,152 +313,21 @@ export default function App() {
         {page === 'schedule' && (
           <>
             {route.session && !club.loading && !club.error && !club.sessions.some((s) => s.id === route.session) && <div className="alert" role="status">Buổi đánh trong liên kết không còn tồn tại hoặc chưa tải được. <button className="text-btn" onClick={() => navigateRoute({ session: undefined })}>Về lịch tuần</button></div>}
-            <section
-              className="hero-grid"
-              aria-label="Lên sân cùng những người bạn"
-            >
-              <SportsHero onRegister={() => register(next)} />
-              <aside className="next-card">
-                <div className="section-eyebrow">
-                  <span className="live-dot" /> BUỔI ĐÁNH SẮP TỚI
-                  <ArrowUpRight size={19} />
-                </div>
-                {club.loading ? (
-                  <div className="empty-next">
-                    <LoaderCircle className="spin" />
-                    <p>Đang lấy lịch mới nhất…</p>
-                  </div>
-                ) : next ? (
-                  <>
-                    <div className="next-date">
-                      <div>
-                        {new Date(next.session_date + 'T12:00:00').getDate()}
-                        <small>
-                          THÁNG {Number(next.session_date.slice(5, 7))}
-                        </small>
-                      </div>
-                      <span>
-                        {formatDate(next.session_date, { weekday: 'long' })}
-                        <strong>
-                          {shortTime(next.start_time)} –{' '}
-                          {shortTime(next.end_time)}
-                        </strong>
-                      </span>
-                    </div>
-                    <h2>{next.venue}</h2>
-                    <p className="muted inline">
-                      <MapPin size={15} />
-                      {next.court} · {next.address || 'Chưa cập nhật địa chỉ'}
-                    </p>
-                    <div className="next-meta">
-                      <span>
-                        Phụ trách buổi<strong>{next.organizer_name}</strong>
-                        {next.organizer_mode && (
-                          <small>
-                            {next.organizer_mode === 'override'
-                              ? 'Chỉ định riêng'
-                              : 'Theo phân công tuần'}
-                          </small>
-                        )}
-                      </span>
-                      <Badge status={next.booking_status} />
-                    </div>
-                    {next.booked_by_member_id && (
-                      <p className="next-booked-by">
-                        <Check size={13} />
-                        {next.booked_at
-                          ? 'Đã đặt thực tế: '
-                          : 'Người đặt theo dữ liệu cũ: '}
-                        <strong>{next.booked_by_name}</strong>
-                      </p>
-                    )}
-                    <div className="next-count">
-                      <Users size={18} />
-                      <strong>
-                        <span
-                          className="animated-count"
-                          key={next.going_count ?? 0}
-                        >
-                          {next.going_count ?? 0}
-                        </span>
-                        {next.max_players ? `/${next.max_players}` : ''}
-                      </strong>
-                      <span>người đã hẹn lên sân</span>
-                    </div>
-                    <div id="next-registration">
-                      <QuickRegistration
-                        session={next}
-                        club={club}
-                        onChoose={() => setModal({ type: 'choose' })}
-                      />
-                    </div>
-                    <button
-                      className="text-btn full"
-                      onClick={() =>
-                        openAttendance(next)
-                      }
-                    >
-                      Danh sách & chi tiết <ArrowRight size={15} />
-                    </button>
-                    {club.bookingReady &&
-                      (isAdmin ||
-                        club.me ||
-                        club.booking?.verified_member_id ===
-                          next.organizer_id) && (
-                        <button
-                          className="btn btn-soft full next-booking-edit"
-                          disabled={busy}
-                          onClick={() =>
-                            setModal({ type: 'booking-session', session: next })
-                          }
-                        >
-                          <Edit3 size={14} />
-                          Cập nhật đặt sân
-                        </button>
-                      )}
-                  </>
-                ) : (
-                  <div className="empty-next">
-                    <div className="empty-icon">
-                      <CalendarDays size={31} />
-                    </div>
-                    <h2>Chờ một chiếc hẹn mới</h2>
-                    <p>
-                      {configured
-                        ? 'Chọn tên của bạn để tạo buổi đánh và hẹn cả nhóm lên sân.'
-                        : 'Kết nối Supabase để bắt đầu lên lịch và rủ cả nhóm ra sân.'}
-                    </p>
-                    {club.quickReady && (
-                      <button
-                        className="btn btn-dark"
-                        disabled={busy}
-                        onClick={() => startCreation('session')}
-                      >
-                        <Plus size={17} />
-                        Tạo buổi đầu tiên
-                      </button>
-                    )}
-                  </div>
-                )}
-              </aside>
-            </section>
-            <MomentumStrip />
-            <BookingHome
+            <ScheduleSpotlight
               club={club}
-              onManage={() => {
-                setPage('booking');
-                window.scrollTo({ top: 0, behavior: 'instant' });
-              }}
+              session={next}
+              busy={busy}
+              onChoose={() => setModal({ type: 'choose' })}
+              onEdit={(session) => setModal({ type: 'booking-session', session })}
+              onDetail={openAttendance}
+              onCreate={() => startCreation('session')}
             />
             <section className="week-section" id="weekly">
               <div className="section-heading">
                 <div>
-                  <span className="section-kicker">
-                    SẮP XẾP THỜI GIAN, XÁCH VỢT LÊN
-                  </span>
                   <h2>
-                    Lịch đánh trong tuần{' '}
-                    <span className="count-chip">{inWeek.length} ca / sân</span>
+                    Lịch trong tuần{' '}
+                    <span className="count-chip">{inWeek.length} ca</span>
                   </h2>
                 </div>
                 <div className="heading-actions">
@@ -685,16 +366,7 @@ export default function App() {
                     <ChevronLeft size={19} />
                   </button>
                   <strong>
-                    {formatDate(dateKey(start), {
-                      day: '2-digit',
-                      month: '2-digit',
-                    })}{' '}
-                    —{' '}
-                    {formatDate(dateKey(end), {
-                      day: '2-digit',
-                      month: '2-digit',
-                      year: 'numeric',
-                    })}
+                    {weekStart.slice(8)}/{weekStart.slice(5, 7)} – {weekEnd.slice(8)}/{weekEnd.slice(5, 7)}/{weekEnd.slice(0, 4)}
                   </strong>
                   <button
                     className="icon-btn"
@@ -717,7 +389,7 @@ export default function App() {
                   </button>
                 </div>
                 <span className="muted calendar-label">
-                  <LayoutGrid size={15} /> Lịch theo ca / sân · Giờ Việt Nam
+                  <Clock3 size={15} /> Giờ Việt Nam
                 </span>
               </div>
               <div className="days-grid" key={week}>
@@ -739,12 +411,13 @@ export default function App() {
                   return (
                     <button
                       key={key}
-                      className={`day ${key === dateKey(vietnamToday()) ? 'is-today' : ''} ${key === day ? 'selected' : ''}`}
+                      className={`day ${key === today ? 'is-today' : ''} ${key === day ? 'selected' : ''}`}
+                      aria-current={key === today ? 'date' : undefined}
                       aria-pressed={key === day}
                       aria-label={`${formatDate(key, { weekday: 'long', day: 'numeric', month: 'numeric' })}: ${count ? `${count} ca / sân` : 'Chưa có lịch'}${eventCount ? `, ${eventCount} sự kiện nhóm` : ''}`}
                       onClick={() => setDay(day === key ? null : key)}
                     >
-                      <span>{i === 6 ? 'Chủ nhật' : `Thứ ${i + 2}`}</span>
+                      <span><b>{i === 6 ? 'Chủ nhật' : `Thứ ${i + 2}`}</b><i>{i === 6 ? 'CN' : `T${i + 2}`}</i></span>
                       <strong>{String(d.getDate()).padStart(2, '0')}</strong>
                       <small className={count ? 'has-session' : ''}>
                         {count ? `${count} ca` : '—'}
@@ -765,62 +438,6 @@ export default function App() {
               {club.me && <div className="filter-row personal-session-filters" aria-label="Lọc lịch của tôi">{([
                 ['all', 'Tất cả', inWeek.length], ['pending', 'Chờ tôi phản hồi', pendingSessions.length], ['going', 'Buổi tôi đi', goingSessions.length],
               ] as const).map(([value, label, count]) => <button key={value} aria-pressed={sessionFilter === value} className={sessionFilter === value ? 'selected' : ''} onClick={() => setSessionFilter(value)}>{label} <small>{count}</small></button>)}</div>}
-              <section className="club-events" aria-label="Sự kiện nhóm">
-                <div className="club-events-heading">
-                  <CalendarDays size={20} aria-hidden="true" />
-                  <div>
-                    <strong>Sự kiện nhóm</strong>
-                    <p>Đi nhậu, liên hoan, du lịch — tách riêng với lịch đánh cầu.</p>
-                  </div>
-                  <button
-                    className="club-events-link"
-                    onClick={() => navigateRoute({ page: 'travel' })}
-                  >
-                    Du lịch & sự kiện <ArrowRight size={15} />
-                  </button>
-                </div>
-                {!club.activities ? (
-                  <p className="club-events-empty">
-                    {club.activityError
-                      ? 'Không tải được dữ liệu sự kiện nhóm.'
-                      : 'Đang tải sự kiện nhóm…'}
-                  </p>
-                ) : visibleWeekEvents.length > 0 ? (
-                  <div className="club-event-list">
-                    {visibleWeekEvents.map((activity) => (
-                      <button
-                        key={activity.id}
-                        className="club-event-card"
-                        aria-label={`Mở sự kiện ${activity.title}`}
-                        onClick={() =>
-                          navigateRoute({
-                            page: 'travel',
-                            activity: activity.id,
-                          })
-                        }
-                      >
-                        <span className="club-event-type">SỰ KIỆN</span>
-                        <strong>{activity.title}</strong>
-                        <span>
-                          {activity.details.start_date &&
-                            formatDate(activity.details.start_date)}
-                          {activity.details.end_date &&
-                            activity.details.end_date !== activity.details.start_date &&
-                            ` – ${formatDate(activity.details.end_date)}`}
-                          {activity.details.location &&
-                            ` · ${activity.details.location}`}
-                        </span>
-                        <ArrowRight size={17} aria-hidden="true" />
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="club-events-empty">
-                    Tuần này chưa có sự kiện nhóm. Mở mục Du lịch & sự kiện để
-                    tạo buổi hẹn mới.
-                  </p>
-                )}
-              </section>
               {club.loading ? (
                 <div className="empty-state">
                   <LoaderCircle className="spin" />
@@ -873,20 +490,66 @@ export default function App() {
                   )}
                 </div>
               )}
+              <section className="club-events" aria-label="Sự kiện nhóm">
+                <div className="club-events-heading">
+                  <CalendarDays size={20} aria-hidden="true" />
+                  <div>
+                    <strong>Sự kiện nhóm</strong>
+                    <p>Các cuộc hẹn ngoài sân.</p>
+                  </div>
+                  <button
+                    className="club-events-link"
+                    onClick={() => navigateRoute({ page: 'travel' })}
+                  >
+                    Du lịch & sự kiện <ArrowRight size={15} />
+                  </button>
+                </div>
+                {!club.activities ? (
+                  <p className="club-events-empty">
+                    {club.activityError
+                      ? 'Không tải được dữ liệu sự kiện nhóm.'
+                      : 'Đang tải sự kiện nhóm…'}
+                  </p>
+                ) : visibleWeekEvents.length > 0 ? (
+                  <div className="club-event-list">
+                    {visibleWeekEvents.map((activity) => (
+                      <button
+                        key={activity.id}
+                        className="club-event-card"
+                        aria-label={`Mở sự kiện ${activity.title}`}
+                        onClick={() =>
+                          navigateRoute({
+                            page: 'travel',
+                            activity: activity.id,
+                          })
+                        }
+                      >
+                        <span className="club-event-type">SỰ KIỆN</span>
+                        <strong>{activity.title}</strong>
+                        <span>
+                          {activity.details.start_date &&
+                            formatDate(activity.details.start_date)}
+                          {activity.details.end_date &&
+                            activity.details.end_date !== activity.details.start_date &&
+                            ` – ${formatDate(activity.details.end_date)}`}
+                          {activity.details.location &&
+                            ` · ${activity.details.location}`}
+                        </span>
+                        <ArrowRight size={17} aria-hidden="true" />
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="club-events-empty">
+                    {day ? 'Ngày này chưa có sự kiện.' : 'Tuần này chưa có sự kiện.'}
+                  </p>
+                )}
+              </section>
             </section>
-            <div className="bottom-note">
-              <div className="note-icon">
-                <Info size={20} />
-              </div>
-              <div>
-                <strong>Một cú chạm xác nhận, cả nhóm dễ sắp xếp.</strong>
-                <p>
-                  Chọn Đi, Không đi hoặc để Chưa phản hồi. Có việc đến muộn?
-                  Nhắn một dòng trong ghi chú nhé.
-                </p>
-              </div>
-              <span className="outlined-shuttle">↗</span>
-            </div>
+            <BookingHome
+              club={club}
+              onManage={() => navigatePage('booking')}
+            />
           </>
         )}
 
@@ -941,87 +604,18 @@ export default function App() {
                 </button>
               )}
             </div>
-            {!club.quickReady && !club.account ? (
+            {club.loading ? (
+              <p role="status">Đang tải thành viên…</p>
+            ) : !club.quickReady && !club.account ? (
               <AccessPrompt onLogin={() => setModal({ type: 'login' })} />
             ) : (
               <>
-                <MemberHubPanel club={club} onVerify={() => setModal({ type: 'verify-booking' })} />
-                <div className="member-toolbar">
-                  <label className="search">
-                    <Search size={18} />
-                    <input
-                      aria-label="Tìm thành viên"
-                      placeholder="Tìm tên hoặc mã thành viên…"
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                    />
-                  </label>
-                  <label className="check-label">
-                    <input
-                      type="checkbox"
-                      checked={showInactive}
-                      onChange={(e) => setShowInactive(e.target.checked)}
-                    />{' '}
-                    Hiện người ngừng hoạt động
-                  </label>
-                </div>
-                <div className="members-grid">
-                  {club.members
-                    .filter(
-                      (m) =>
-                        (showInactive || m.active) &&
-                        matchesSearch(`${m.display_name} ${m.code}`, search),
-                    )
-                    .map((member, i) => (
-                      <article
-                        className={`member-card ${member.active ? '' : 'inactive'}`}
-                        key={member.id}
-                      >
-                        <MemberAvatar id={member.id} name={member.display_name} className={`avatar-${i % 4}`} />
-                        <div className="member-info">
-                          <h3>
-                            {member.display_name}
-                            {member.id === mine?.id && <small>Bạn</small>}
-                          </h3>
-                          <span className="member-code">
-                            {member.code} ·{' '}
-                            {member.active
-                              ? 'Đang hoạt động'
-                              : 'Ngừng hoạt động'}
-                          </span>
-                          <p>{member.note || 'Hẹn gặp trên sân!'}</p>
-                          <MemberHonorSummary member={member} club={club} onVerify={() => setModal({ type: 'verify-booking' })} />
-                        </div>
-                        {isAdmin && (
-                          <button
-                            className="icon-btn"
-                            aria-label={`Sửa ${member.display_name}`}
-                            onClick={() => setModal({ type: 'member', member })}
-                          >
-                            <Edit3 size={17} />
-                          </button>
-                        )}
-                        {isAdmin && member.active && (
-                          <button
-                            className="member-link text-btn"
-                            onClick={() => setModal({ type: 'link', member })}
-                          >
-                            Liên kết email (tùy chọn) <ArrowUpRight size={14} />
-                          </button>
-                        )}
-                      </article>
-                    ))}
-                </div>
-                {!club.members.some(
-                  (m) =>
-                    (showInactive || m.active) &&
-                    matchesSearch(`${m.display_name} ${m.code}`, search),
-                ) && (
-                  <div className="empty-state">
-                    <Search />
-                    <p>Không tìm thấy thành viên phù hợp.</p>
-                  </div>
-                )}
+                <MemberDirectory
+                  club={club}
+                  onVerify={() => setModal({ type: 'verify-booking' })}
+                  onEdit={member => setModal({ type: 'member', member })}
+                  onLink={member => setModal({ type: 'link', member })}
+                />
               </>
             )}
           </section>
@@ -1125,7 +719,7 @@ export default function App() {
                 href="#"
                 onClick={(e) => {
                   e.preventDefault();
-                  navigateFooter('schedule');
+                  navigatePage('schedule');
                 }}
               >
                 <img src="/shuttle.svg" alt="" />
@@ -1144,19 +738,19 @@ export default function App() {
             <div className="site-footer-links">
               <nav className="site-footer-nav" aria-label="Lịch và hoạt động">
                 <h2>LỊCH & HOẠT ĐỘNG</h2>
-                <button onClick={() => navigateFooter('schedule')}>Lịch đánh cầu</button>
-                <button onClick={() => navigateFooter('tasks')}>Việc của tôi</button>
-                <button onClick={() => navigateFooter('booking')}>Phân công sân</button>
+                <button onClick={() => navigatePage('schedule')}>Lịch đánh cầu</button>
+                <button onClick={() => navigatePage('tasks')}>Việc của tôi</button>
+                <button onClick={() => navigatePage('booking')}>Phân công sân</button>
                 {isAdmin && (
-                  <button onClick={() => navigateFooter('history')}>Lịch sử</button>
+                  <button onClick={() => navigatePage('history')}>Lịch sử</button>
                 )}
               </nav>
               <nav className="site-footer-nav" aria-label="Không gian câu lạc bộ">
                 <h2>GÓC CỦA HỘI</h2>
-                <button onClick={() => navigateFooter('members')}>Thành viên</button>
-                <button onClick={() => navigateFooter('finance')}>Tiền sân</button>
-                <button onClick={() => navigateFooter('travel')}>Du lịch & sự kiện</button>
-                <button onClick={() => navigateFooter('album')}>Album đội</button>
+                <button onClick={() => navigatePage('members')}>Thành viên</button>
+                <button onClick={() => navigatePage('finance')}>Tiền sân</button>
+                <button onClick={() => navigatePage('travel')}>Du lịch & sự kiện</button>
+                <button onClick={() => navigatePage('album')}>Album đội</button>
               </nav>
             </div>
           </div>
@@ -1394,12 +988,12 @@ function Connection({ club }: { club: Club }) {
             ? 'Lưu thất bại'
             : club.saveState === 'saved'
               ? 'Đã lưu · Trực tuyến'
-              : 'Đồng bộ trực tiếp'}
+              : 'Trực tuyến'}
         </>
       ) : (
         <>
           <span className="status-dot amber" />
-          Đang kết nối Realtime…
+          {club.loading ? 'Đang kết nối…' : 'Đồng bộ định kỳ'}
         </>
       )}
     </span>
@@ -1444,9 +1038,7 @@ function SessionCard({
   onEdit: () => void;
   onChoose: () => void;
 }) {
-  const own = club.attendance.find(
-    (a) => a.session_id === s.id && a.member_id === club.memberId,
-  );
+  const own = club.memberId ? sessionAttendance(club, s.id).rows.get(club.memberId) : undefined;
   const count =
     club.quickReady || club.account
       ? summary(s, club.roster, club.attendance).going
@@ -2280,7 +1872,7 @@ function AttendancePanel({
 }) {
   const [filter, setFilter] = useState<AttendanceStatus | 'all'>('all');
   const verifiedMember = verifiedAttendanceMember(club);
-  const counts = summary(s, club.roster, club.attendance);
+  const { counts, eligible, rows } = sessionAttendance(club, s.id);
   const expired =
     new Date(`${s.session_date}T${s.end_time}+07:00`) <= new Date();
   const deadline = !!s.deadline && new Date(s.deadline) <= new Date();
@@ -2289,15 +1881,7 @@ function AttendancePanel({
     expired ||
     (deadline && club.account?.role !== 'admin');
   const members = club.members
-    .filter(
-      (m) =>
-        club.roster.some(
-          (r) => r.session_id === s.id && r.member_id === m.id,
-        ) ||
-        club.attendance.some(
-          (a) => a.session_id === s.id && a.member_id === m.id,
-        ),
-    )
+    .filter((m) => eligible.has(m.id) || rows.has(m.id))
     .sort(
       (a, b) => Number(b.id === club.memberId) - Number(a.id === club.memberId),
     );
@@ -2389,16 +1973,14 @@ function AttendancePanel({
               .filter(
                 (m) =>
                   filter === 'all' ||
-                  (club.attendance.find(
-                    (a) => a.session_id === s.id && a.member_id === m.id,
-                  )?.status ?? 'unanswered') === filter,
+                  (rows.get(m.id)?.status ?? 'unanswered') === filter,
               )
               .map((m) => (
                 <AttendanceMemberRow
                   key={m.id}
                   session={s}
                   member={m}
-                  row={club.attendance.find(a => a.session_id === s.id && a.member_id === m.id)}
+                  row={rows.get(m.id)}
                   club={club}
                   locked={locked}
                   onNote={onNote}

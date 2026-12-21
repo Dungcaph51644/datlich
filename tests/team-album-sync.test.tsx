@@ -418,3 +418,21 @@ test('malformed backend responses are rejected rather than becoming an empty wor
   assert.equal(result.current.available, false);
   assert.match(result.current.error, /dữ liệu album không hợp lệ/);
 });
+
+test('concurrent uploads share one reconciliation after the final acknowledgement', async () => {
+  const server = transport();
+  const {result} = renderHook(() => useTeamAlbum(server.api));
+  await waitFor(() => assert.equal(result.current.available,true));
+  const a = deferred<void>(), b = deferred<void>();
+  let first!: Promise<boolean>, second!: Promise<boolean>;
+  act(() => {
+    first = result.current.write(() => a.promise);
+    second = result.current.write(() => b.promise);
+  });
+  await act(async () => {a.resolve(); await first;});
+  assert.equal(server.loads(),1);
+  server.set(snapshot(3,{albums:[album],photos:[photo]}));
+  await act(async () => {b.resolve(); await second;});
+  assert.equal(server.loads(),2);
+  assert.equal(result.current.data?.revision,3);
+});

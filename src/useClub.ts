@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { configured, message, rpc, selectAll, supabase } from './lib';
+import { message, rpc, selectAll, supabase as defaultClient } from './lib';
 import { noteDrafts } from './drafts';
+import { createRefreshQueue } from './refreshQueue';
 import { loadClubSnapshots } from './clubTransport';
 import { attendanceWriteRequest } from './attendanceAccess';
 import { useTransientNotice } from './useTransientNotice';
 import { loadMemberHub } from './memberHonors';
-import { createMemberAvatar, memberAvatarUrl, uploadMemberAvatar, type AvatarUploadAttempt } from './memberAvatarUpload';
+import {
+  createMemberAvatar,
+  memberAvatarUrl,
+  uploadMemberAvatar,
+  type AvatarUploadAttempt,
+} from './memberAvatarUpload';
 import { registrationMoment, type RegistrationMoment } from './mascot';
 import { isPaymentQrPath, uploadPaymentQr as uploadQr } from './paymentQr';
 import {
@@ -40,10 +46,10 @@ function rememberedMember() {
   }
 }
 
-export function useClub() {
+export function useClub(supabase = defaultClient) {
   const [user, setUser] = useState<User | null>(null);
   const [data, setData] = useState<Snapshot>(EMPTY);
-  const [loading, setLoading] = useState(configured);
+  const [loading, setLoading] = useState(!!supabase);
   const [online, setOnline] = useState(navigator.onLine);
   const [realtime, setRealtime] = useState(false);
   const [error, setError] = useState('');
@@ -61,15 +67,33 @@ export function useClub() {
     rememberedBookingToken,
   );
   const bookingTokenRef = useRef(bookingToken);
+  const userId = user?.id ?? null;
+  const refreshQueue = useRef<ReturnType<typeof createRefreshQueue> | null>(
+    null,
+  );
+  const writing = useRef(new Set<string>());
+  const [pendingAttendance, setPendingAttendance] = useState(new Set<string>());
   const bookingReady = data.booking !== null;
   const bookingRealtimeReady = data.booking?.realtime_enabled ?? true;
   const pendingWrites = useRef(0);
   const failedBatch = useRef(false);
+  const readFailed = useRef(false);
   const sequence = useRef(0);
   const authIdentity = useRef<string | null>(null);
   const appSnapshotCapability = useRef<boolean | null>(null);
-  const [registrationEvent, setRegistrationEvent] = useState<RegistrationMoment | null>(null);
+  const [registrationEvent, setRegistrationEvent] =
+    useState<RegistrationMoment | null>(null);
   const registrationSequence = useRef(0);
+
+  function changeBookingToken(token: string | null) {
+    if (bookingTokenRef.current === token) return;
+    bookingTokenRef.current = token;
+    sequence.current++;
+    setBookingToken(token);
+    setData(EMPTY);
+    setLoading(true);
+    setQuickReady(false);
+  }
 
   // Network state is useful even before a backend has been configured.
   useEffect(() => {
@@ -87,8 +111,7 @@ export function useClub() {
     window.addEventListener('beforeunload', beforeUnload);
     const identityChanged = (event: StorageEvent) => {
       if (event.key === bookingIdentityKey) {
-        bookingTokenRef.current = event.newValue;
-        setBookingToken(event.newValue);
+        changeBookingToken(event.newValue);
       }
     };
     window.addEventListener('storage', identityChanged);
@@ -104,11 +127,14 @@ export function useClub() {
 
   useEffect(() => {
     if (!supabase) return;
+    let active = true;
     const receiveUser = (nextUser: User | null) => {
+      if (!active) return;
       if (authIdentity.current !== (nextUser?.id ?? null)) {
         sequence.current++;
         setLoading(true);
         setData(EMPTY);
+        setQuickReady(false);
       }
       authIdentity.current = nextUser?.id ?? null;
       setUser(nextUser);
@@ -124,30 +150,42 @@ export function useClub() {
         receiveUser(session?.user ?? null);
       },
     );
-    return () => listener.subscription.unsubscribe();
-  }, []);
+    return () => {
+      active = false;
+      listener.subscription.unsubscribe();
+    };
+  }, [supabase]);
 
-  const reload = useCallback(async () => {
+  const read = useCallback(async () => {
     if (!supabase || !navigator.onLine) {
+      readFailed.current = true;
       setLoading(false);
       return;
     }
     const seq = ++sequence.current;
     try {
-      const [{ snapshot, booking, activities, bookingProblem, activityProblem }, honors] =
-        await Promise.all([
-          loadClubSnapshots(supabase, bookingTokenRef.current, appSnapshotCapability),
-          loadMemberHub(supabase, bookingTokenRef.current),
-        ]);
+      const token = bookingTokenRef.current;
+      const client = supabase;
+      const snapshots = {
+        rpc: (name: string, args?: Record<string, unknown>) =>
+          typeof AbortSignal.timeout === 'function'
+            ? client.rpc(name, args).abortSignal(AbortSignal.timeout(15_000))
+            : client.rpc(name, args),
+      };
+      // The optional profile request never blocks the schedule or registration.
+      const profiles = loadMemberHub(snapshots, token);
+      const { snapshot, booking, activities, bookingProblem, activityProblem } =
+        await loadClubSnapshots(snapshots, token, appSnapshotCapability);
+      if (seq !== sequence.current) return;
       const sessions =
         snapshot?.sessions ??
         (await rpc<CourtSession[]>('get_public_schedule'));
       let account: Account | null = null;
-      if (user) {
+      if (userId) {
         const result = await supabase
           .from('account_links')
           .select('*')
-          .eq('user_id', user.id)
+          .eq('user_id', userId)
           .maybeSingle();
         if (result.error) throw result.error;
         account = result.data;
@@ -206,11 +244,13 @@ export function useClub() {
       )
         account = null;
       if (seq === sequence.current) {
+        const viewer = booking?.verified_member_id ?? null;
         setData((prior) => ({
-          ...honors,
-          // Keep open avatar drafts through an isolated honors read failure.
-          // An identity change must never retain another person's editor.
-          memberHub: honors.memberHub ?? (prior.memberHub?.viewer_member_id === (booking?.verified_member_id ?? null) ? prior.memberHub : null),
+          memberHub:
+            prior.memberHub?.viewer_member_id === viewer
+              ? prior.memberHub
+              : null,
+          memberHubError: prior.memberHubError,
           sessions,
           account,
           members,
@@ -221,31 +261,69 @@ export function useClub() {
           booking,
           activities,
         }));
+        void profiles.then(({ memberHub, memberHubError }) => {
+          if (seq !== sequence.current) return;
+          // A token can expire between the two requests. Never expose the previous viewer.
+          if (memberHub && memberHub.viewer_member_id !== viewer) {
+            setData((prior) => ({
+              ...prior,
+              memberHub: null,
+              memberHubError:
+                'Danh tính vừa thay đổi. Hãy tải lại để xem hồ sơ mới nhất.',
+            }));
+            return;
+          }
+          setData((prior) => ({
+            ...prior,
+            memberHub: memberHub ?? prior.memberHub,
+            memberHubError,
+          }));
+        });
         setBookingError(bookingProblem);
         setActivityError(activityProblem);
         setQuickReady(!!snapshot);
+        readFailed.current = false;
         setError('');
       }
     } catch (err) {
-      if (seq === sequence.current) setError(message(err));
+      if (seq === sequence.current) {
+        readFailed.current = true;
+        setError(message(err));
+      }
     } finally {
       if (seq === sequence.current) setLoading(false);
     }
-  }, [user]);
+  }, [supabase, userId]);
+
+  const reload = useCallback(
+    () => refreshQueue.current?.reload() ?? Promise.resolve(),
+    [],
+  );
 
   useEffect(() => {
     if (!supabase) return;
-    let timer: ReturnType<typeof setTimeout>;
-    const refresh = () => {
-      clearTimeout(timer);
-      timer = setTimeout(() => void reload(), 120);
+    const queue = createRefreshQueue(read);
+    refreshQueue.current = queue;
+    void queue.reload();
+    return () => {
+      sequence.current++;
+      queue.stop();
+      refreshQueue.current = null;
     };
-    void reload();
-    const channel = supabase.channel(`club-${user?.id ?? 'public'}`);
+  }, [supabase, read, bookingToken]);
+
+  useEffect(() => {
+    if (!supabase) return;
+    let active = true;
+    const refresh = () => {
+      if (active && !document.hidden && navigator.onLine)
+        refreshQueue.current?.schedule();
+    };
+    const channel = supabase.channel(`club-${userId ?? 'public'}`);
     const tables = ['sessions'];
-    if (quickReady || user)
+    if (quickReady || userId)
       tables.push('members', 'attendance', 'session_roster');
-    if (user) {
+    if (userId) {
       tables.push('account_links', 'audit_log');
       if (quickReady) tables.push('session_templates');
     }
@@ -257,6 +335,7 @@ export function useClub() {
         refresh,
       );
     channel.subscribe((status) => {
+      if (!active) return;
       setRealtime(status === 'SUBSCRIBED' && bookingRealtimeReady);
       if (status === 'SUBSCRIBED') refresh(); // full reconciliation after reconnect
     });
@@ -267,40 +346,21 @@ export function useClub() {
           channel.state === 'joined' &&
           bookingRealtimeReady,
       );
-      void reload();
-    };
-    const disconnected = () => {
-      setOnline(false);
-      setRealtime(false);
-    };
-    const focused = () => {
-      if (!document.hidden) void reload();
+      refresh();
     };
     window.addEventListener('online', connected);
-    window.addEventListener('offline', disconnected);
-    window.addEventListener('focus', focused);
-    document.addEventListener('visibilitychange', focused);
-    const reconcile = setInterval(() => {
-      if (!document.hidden) void reload();
-    }, 30_000);
+    window.addEventListener('focus', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    const reconcile = setInterval(refresh, 30_000);
     return () => {
-      sequence.current++;
-      clearTimeout(timer);
+      active = false;
       clearInterval(reconcile);
       window.removeEventListener('online', connected);
-      window.removeEventListener('offline', disconnected);
-      window.removeEventListener('focus', focused);
-      document.removeEventListener('visibilitychange', focused);
+      window.removeEventListener('focus', refresh);
+      document.removeEventListener('visibilitychange', refresh);
       void supabase!.removeChannel(channel);
     };
-  }, [
-    reload,
-    user,
-    quickReady,
-    bookingReady,
-    bookingToken,
-    bookingRealtimeReady,
-  ]);
+  }, [supabase, userId, quickReady, bookingReady, bookingRealtimeReady]);
 
   const memberId = selectedMemberId ?? data.account?.member_id ?? null;
   const me = data.members.find((m) => m.id === memberId && m.active) ?? null;
@@ -331,7 +391,7 @@ export function useClub() {
     success = 'Đã lưu thay đổi',
     silent = false,
   ) {
-    if (!online || !configured) {
+    if (!online || !supabase) {
       setSaveState('failed');
       setNotice(
         !online
@@ -345,8 +405,16 @@ export function useClub() {
     if (!silent) setNotice('');
     try {
       await task();
-      if (!silent) setNotice(success);
-      await reload();
+      if (!silent && !failedBatch.current) setNotice(success);
+      // Identity changes already trigger an initial read under the new token.
+      if (
+        bookingToken === bookingTokenRef.current &&
+        userId === authIdentity.current
+      ) {
+        await reload();
+        if (readFailed.current && !silent && !failedBatch.current)
+          setNotice('Đã lưu trên máy chủ. Chưa tải lại được dữ liệu mới nhất.');
+      }
       return true;
     } catch (err) {
       failedBatch.current = true;
@@ -366,13 +434,45 @@ export function useClub() {
       );
     }
   }
+  async function withStatusLock<T>(
+    keys: string[],
+    task: () => Promise<T>,
+    busyResult: T,
+  ) {
+    if (keys.some((key) => writing.current.has(key))) {
+      setNotice('Đang lưu đăng ký cho ca này. Vui lòng chờ một chút.');
+      return busyResult;
+    }
+    keys.forEach((key) => writing.current.add(key));
+    setPendingAttendance(new Set(writing.current));
+    try {
+      return await task();
+    } finally {
+      keys.forEach((key) => writing.current.delete(key));
+      setPendingAttendance(new Set(writing.current));
+    }
+  }
   async function saveAttendance(
     args: Record<string, unknown>,
     success = 'Đã lưu đăng ký',
     silent = false,
   ) {
-    const write = attendanceWriteRequest(args, data, quickReady, bookingTokenRef.current);
-    const ok = await run(() => rpc(write.name, write.args), success, silent);
+    const write = attendanceWriteRequest(
+      args,
+      data,
+      quickReady,
+      bookingTokenRef.current,
+    );
+    const submit = () =>
+      run(() => rpc(write.name, write.args), success, silent);
+    const ok =
+      args.p_status == null
+        ? await submit()
+        : await withStatusLock(
+            [`${args.p_session_id}:${args.p_member_id}`],
+            submit,
+            false,
+          );
     if (ok) {
       const event = registrationMoment(
         data,
@@ -398,8 +498,7 @@ export function useClub() {
         'activate_booking_identity',
         { p_code: code },
       );
-      bookingTokenRef.current = identity.token;
-      setBookingToken(identity.token);
+      changeBookingToken(identity.token);
       try {
         localStorage.setItem(bookingIdentityKey, identity.token);
       } catch {
@@ -410,8 +509,7 @@ export function useClub() {
   async function leaveBookingIdentity() {
     return run(async () => {
       await bookingRpc('end_booking_identity');
-      bookingTokenRef.current = null;
-      setBookingToken(null);
+      changeBookingToken(null);
       try {
         localStorage.removeItem(bookingIdentityKey);
       } catch {
@@ -447,7 +545,8 @@ export function useClub() {
         data,
         me.id,
         me.id,
-        rows.filter((row) => row.ok && sessionIds.includes(row.session_id))
+        rows
+          .filter((row) => row.ok && sessionIds.includes(row.session_id))
           .map((row) => row.session_id),
         status,
         ++registrationSequence.current,
@@ -460,7 +559,10 @@ export function useClub() {
         setNotice(
           `${rows.length - failures} ca đã lưu; ${failures} ca chưa lưu. Xem kết quả từng ca bên dưới.`,
         );
-      } else setNotice(`Đã lưu ${rows.length} ca/sân.`);
+      } else
+        setNotice(
+          `Đã lưu ${rows.length} ca/sân.${readFailed.current ? ' Chưa tải lại được danh sách.' : ''}`,
+        );
     }
     return ok ? rows : null;
   }
@@ -481,7 +583,13 @@ export function useClub() {
     quickReady,
     chooseMember,
     saveAttendance,
-    saveMany,
+    pendingAttendance,
+    saveMany: (ids: string[], status: string) =>
+      withStatusLock(
+        ids.map((id) => `${id}:${me?.id}`),
+        () => saveMany(ids, status),
+        null,
+      ),
     registrationEvent,
     bookingReady,
     bookingError,
@@ -493,26 +601,31 @@ export function useClub() {
       if (!supabase) return Promise.reject(new Error('Chưa kết nối Supabase.'));
       return uploadMemberAvatar(attempt, {
         prepare: (args) => bookingRpc('prepare_member_avatar_upload', args),
-        complete: (path) => bookingRpc('complete_member_avatar_upload', { p_path: path }),
+        complete: (path) =>
+          bookingRpc('complete_member_avatar_upload', { p_path: path }),
         storage: supabase.storage,
       });
     },
-    paymentQrUrl: (path: string) => supabase && isPaymentQrPath(path)
-      ? supabase.storage.from('payment-qrs').getPublicUrl(path).data.publicUrl
-      : '',
+    paymentQrUrl: (path: string) =>
+      supabase && isPaymentQrPath(path)
+        ? supabase.storage.from('payment-qrs').getPublicUrl(path).data.publicUrl
+        : '',
     uploadPaymentQr: (file: File, activityId: string) => {
       if (!supabase) return Promise.reject(new Error('Chưa kết nối Supabase.'));
       return uploadQr(file, activityId, {
         prepare: (args) => bookingRpc('prepare_payment_qr_upload', args),
-        complete: (path) => bookingRpc('complete_payment_qr_upload', { p_path: path }),
+        complete: (path) =>
+          bookingRpc('complete_payment_qr_upload', { p_path: path }),
         storage: supabase.storage,
       });
     },
     uploadMemberPaymentQr: (file: File) => {
       if (!supabase) return Promise.reject(new Error('Chưa kết nối Supabase.'));
       return uploadQr(file, '', {
-        prepare: ({ p_mime, p_size }) => bookingRpc('prepare_member_payment_qr_upload', { p_mime, p_size }),
-        complete: (path) => bookingRpc('complete_member_payment_qr_upload', { p_path: path }),
+        prepare: ({ p_mime, p_size }) =>
+          bookingRpc('prepare_member_payment_qr_upload', { p_mime, p_size }),
+        complete: (path) =>
+          bookingRpc('complete_member_payment_qr_upload', { p_path: path }),
         storage: supabase.storage,
       });
     },

@@ -183,6 +183,7 @@ export function ActivitiesPage({
   const setSelected = (id: string | null) =>
     navigateRoute({ page, activity: id ?? undefined });
   const [action, setAction] = useState<Action | null>(null);
+  const [limit, setLimit] = useState(12);
   const isAdmin = club.account?.role === 'admin';
   const verified = club.booking?.verified_member_id;
   const activities = (club.activities?.activities ?? []).filter(
@@ -200,8 +201,8 @@ export function ActivitiesPage({
         <div>
           <span className="section-eyebrow">
             {kind === 'trip'
-              ? 'SỰ KIỆN & NHỮNG BUỔI HẸN CỦA NHÓM'
-              : 'MINH BẠCH TỪNG BUỔI ĐÁNH'}
+              ? 'HOẠT ĐỘNG NHÓM'
+              : 'TÀI CHÍNH'}
           </span>
           <h1>
             {kind === 'trip' ? 'Du lịch & sự kiện' : 'Tiền sân & thanh toán'}
@@ -209,7 +210,7 @@ export function ActivitiesPage({
           </h1>
           <p>
             {kind === 'trip'
-              ? 'Tạo lịch đi nhậu, liên hoan, du lịch; chốt người tham gia và chi phí tại một nơi.'
+              ? 'Lên lịch, đăng ký tham gia và chia chi phí cho từng chuyến đi.'
               : 'Rõ khoản chi, đúng người chia, dễ theo dõi tiền đã thu.'}
           </p>
         </div>
@@ -237,11 +238,13 @@ export function ActivitiesPage({
         </div>
       )}
       {kind === 'badminton' && verified && <MemberPaymentQr key={verified} club={club} />}
-      {!club.activities ? (
+      {club.loading && !club.activities ? (
+        <div className="activity-empty" role="status">Đang lấy dữ liệu…</div>
+      ) : !club.activities ? (
         <div className="activity-setup">
           <Wallet size={32} />
           <h2>
-            {club.loading ? 'Đang lấy dữ liệu…' : 'Cần cập nhật cơ sở dữ liệu'}
+            Cần cập nhật cơ sở dữ liệu
           </h2>
           <p>
             Chạy migration tài chính & du lịch trong Supabase SQL Editor, sau đó
@@ -256,14 +259,14 @@ export function ActivitiesPage({
       ) : (
         <>
           {!verified && (
-            <div className="alert">
+            <div className="alert activity-verification">
               <ShieldCheck size={20} />
               <div>
                 <strong>Xác minh một lần bằng mã cá nhân</strong>
                 <span>
-                  Để xem chi tiết tài chính, đăng ký du lịch và thao tác theo
-                  quyền được giao. Việc chọn tên đánh cầu chưa cấp quyền tài
-                  chính.
+                  {kind === 'trip'
+                    ? 'Xác minh để đăng ký tham gia và xem chi phí chuyến đi.'
+                    : 'Xác minh để xem chi tiết bảng phí và thông tin thanh toán.'}
                 </span>
               </div>
               <button
@@ -327,7 +330,7 @@ export function ActivitiesPage({
                 </Empty>
               ) : (
                 <div className="activity-grid">
-                  {activities.map((a) => (
+                  {activities.slice(0, limit).map((a) => (
                     <button
                       className="activity-card"
                       key={a.id}
@@ -399,6 +402,11 @@ export function ActivitiesPage({
                       </div>
                     </button>
                   ))}
+                  {activities.length > limit && (
+                    <button className="btn btn-soft activity-load-more" onClick={() => setLimit(n => n + 12)}>
+                      Xem thêm ({activities.length - limit})
+                    </button>
+                  )}
                 </div>
               )}
             </>

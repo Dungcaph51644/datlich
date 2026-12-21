@@ -109,16 +109,16 @@ export function useTeamAlbum(api: AlbumTransport = transport) {
     };
     const reconnect = () => {
       setOnline(true);
-      void reload();
+      refreshSoon();
     };
     const offline = () => {
       setOnline(false);
     };
     const visible = () => {
-      if (!document.hidden) void reload();
+      if (!document.hidden) refreshSoon();
     };
     const focus = () => {
-      if (ready.current) refreshSoon();
+      if (ready.current && !document.hidden) refreshSoon();
     };
     void reload();
     const unsubscribe = api.subscribe(refreshSoon, (value) => {
@@ -162,15 +162,16 @@ export function useTeamAlbum(api: AlbumTransport = transport) {
       try {
         await task();
         if (mounted.current && !failed.current) setNotice(success);
-        await reload();
         return true;
       } catch (cause) {
         failed.current = true;
         if (mounted.current) setNotice(message(cause));
-        await reload();
         return false;
       } finally {
+        // Count tasks separately from reading back the canonical snapshot.
+        // A write starting during a read must trigger its own final read.
         --pending.current;
+        if (mounted.current && !pending.current) await reload();
         if (mounted.current)
           setSaveState(
             pending.current ? 'saving' : failed.current ? 'error' : 'saved',
