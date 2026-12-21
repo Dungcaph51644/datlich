@@ -86,7 +86,7 @@ export function MemberDirectory({
                     {member.code} ·{' '}
                     {member.active ? 'Đang hoạt động' : 'Ngừng hoạt động'}
                   </span>
-                  <p>{member.note || 'Hẹn gặp trên sân!'}</p>
+                  {member.note && <p>{member.note}</p>}
                   <MemberHonorSummary
                     member={member}
                     club={club}

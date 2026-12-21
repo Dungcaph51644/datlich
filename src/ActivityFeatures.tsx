@@ -15,7 +15,6 @@ import {
   Info,
   MapPin,
   MessageSquare,
-  Mountain,
   Plus,
   QrCode,
   Receipt,
@@ -340,7 +339,7 @@ export function ActivitiesPage({
                         <div
                           className={`trip-cover ${a.details.cover_url ? 'has-image' : ''}`}
                         >
-                          {a.details.cover_url ? (
+                          {a.details.cover_url && (
                             <img
                               src={a.details.cover_url}
                               alt=""
@@ -350,8 +349,6 @@ export function ActivitiesPage({
                                 e.currentTarget.style.display = 'none';
                               }}
                             />
-                          ) : (
-                            <Mountain size={74} />
                           )}
                           <span>{TRIP_STATUS[a.status]}</span>
                         </div>

@@ -100,7 +100,7 @@ const TeamAlbumPage = lazy(() =>
 type Club = ReturnType<typeof useClub>;
 type ModalState =
   | { type: 'login' }
-  | { type: 'choose' }
+  | { type: 'choose'; returnTo?: string }
   | { type: 'verify-booking' }
   | { type: 'booking-session'; session: CourtSession }
   | { type: 'member'; member?: Member }
@@ -143,6 +143,7 @@ export default function App() {
     end = addDays(start, 6);
   const weekStart = dateKey(start), weekEnd = dateKey(end);
   const today = dateKey(vietnamToday());
+  const weekRange = `${weekStart.slice(8)}/${weekStart.slice(5, 7)} – ${weekEnd.slice(8)}/${weekEnd.slice(5, 7)}`;
   const inWeek = page === 'schedule' ? club.sessions.filter(
     (s) => s.session_date >= weekStart && s.session_date <= weekEnd,
   ) : [];
@@ -316,8 +317,9 @@ export default function App() {
             <ScheduleSpotlight
               club={club}
               session={next}
+              weekLabel={`Tuần ${weekRange}`}
               busy={busy}
-              onChoose={() => setModal({ type: 'choose' })}
+              onChoose={() => setModal({ type: 'choose', returnTo: 'next-registration' })}
               onEdit={(session) => setModal({ type: 'booking-session', session })}
               onDetail={openAttendance}
               onCreate={() => startCreation('session')}
@@ -326,6 +328,7 @@ export default function App() {
               <div className="section-heading">
                 <div>
                   <h2>
+                    <CalendarDays size={21} aria-hidden />
                     Lịch trong tuần{' '}
                     <span className="count-chip">{inWeek.length} ca</span>
                   </h2>
@@ -366,7 +369,7 @@ export default function App() {
                     <ChevronLeft size={19} />
                   </button>
                   <strong>
-                    {weekStart.slice(8)}/{weekStart.slice(5, 7)} – {weekEnd.slice(8)}/{weekEnd.slice(5, 7)}/{weekEnd.slice(0, 4)}
+                    {weekRange}/{weekEnd.slice(0, 4)}
                   </strong>
                   <button
                     className="icon-btn"
@@ -433,7 +436,7 @@ export default function App() {
                 key={`${week}:${club.memberId}`}
                 sessions={inWeek}
                 club={club}
-                onChoose={() => setModal({ type: 'choose' })}
+                onChoose={() => setModal({ type: 'choose', returnTo: 'bulk-registration' })}
               />
               {club.me && <div className="filter-row personal-session-filters" aria-label="Lọc lịch của tôi">{([
                 ['all', 'Tất cả', inWeek.length], ['pending', 'Chờ tôi phản hồi', pendingSessions.length], ['going', 'Buổi tôi đi', goingSessions.length],
@@ -451,7 +454,7 @@ export default function App() {
                       session={session}
                       club={club}
                       onOpen={() => openAttendance(session)}
-                      onChoose={() => setModal({ type: 'choose' })}
+                      onChoose={() => setModal({ type: 'choose', returnTo: `registration-${session.id}` })}
                       onEdit={() =>
                         setModal({
                           type: isAdmin ? 'session' : 'booking-session',
@@ -626,7 +629,7 @@ export default function App() {
             <div className="section-heading">
               <div>
                 <span className="section-kicker">
-                  MỌI THAY ĐỔI ĐỀU CÓ DẤU VẾT
+                  QUẢN TRỊ
                 </span>
                 <h1>Lịch sử hoạt động</h1>
               </div>
@@ -858,9 +861,14 @@ export default function App() {
                   }
                   const session = club.sessions.find((s) => s.id === route.session);
                   setModal(session ? { type: 'attendance', session } : null);
-                  requestAnimationFrame(() =>
-                    scrollToClubSection('next-registration', 'center'),
-                  );
+                  const { returnTo } = modal;
+                  if (returnTo && !session) {
+                    requestAnimationFrame(() => {
+                      const target = document.getElementById(returnTo);
+                      if (target instanceof HTMLDetailsElement) target.open = true;
+                      scrollToClubSection(returnTo, 'center');
+                    });
+                  }
                 }}
               />
               {!isAdmin && (
@@ -1045,6 +1053,7 @@ function SessionCard({
       : (s.going_count ?? 0);
   return (
     <article
+      id={`registration-${s.id}`}
       className={`session-card ${s.booking_status === 'cancelled' ? 'cancelled' : ''}`}
     >
       <div className="session-top">

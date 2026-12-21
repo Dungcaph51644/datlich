@@ -220,8 +220,7 @@ export function TeamAlbumContent({ store, motionEnabled = true, photoUrl = album
             </span>
           </h1>
           <p>
-            Trên sân, ngoài sân, và mọi chuyến đi cùng nhau.
-
+            Trên sân, ngoài sân và trong mỗi chuyến đi cùng nhau.
           </p>
         </div>
         <div className="album-heading-aside">

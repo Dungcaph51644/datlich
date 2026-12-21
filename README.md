@@ -12,7 +12,7 @@ Chạy [migration huy hiệu](./supabase/migrations/202611260001_member_honors.s
 
 ## Linh vật Cầu Cầu
 
-Quả cầu lông có biểu cảm và hoạt họa ở góc dưới bên trái, thay trợ lý chatbot: chúc mừng đăng ký đã lưu, vẫy tay khi hẹn buổi sau và nhắc lịch thật theo tên đang chọn. Bấm linh vật để xem chi tiết/tùy chỉnh; có nút tắt chuyển động và ẩn, bật lại ở cuối trang. Tôn trọng giảm chuyển động của thiết bị, nhường chỗ cho hộp thoại. Không cần AI, backend hay secret mới; cập nhật frontend là dùng được. Xem [cách dùng và kiểm thử](./docs/club-mascot.md).
+Linh vật Cầu Cầu nằm ở góc trên bên trái trên điện thoại và ở góc dưới bên trái trên máy tính. Cầu Cầu chúc mừng đăng ký đã lưu, vẫy tay khi hẹn buổi sau và nhắc lịch theo tên đang chọn. Bấm linh vật để xem chi tiết/tùy chỉnh; có nút tắt chuyển động và ẩn, bật lại ở cuối trang. Tôn trọng giảm chuyển động của thiết bị, nhường chỗ cho hộp thoại. Không cần AI, backend hay secret mới; cập nhật frontend là dùng được. Xem [cách dùng và kiểm thử](./docs/club-mascot.md).
 
 ## Trợ lý chatbot đã ngừng sử dụng
 
@@ -98,7 +98,7 @@ npm run check:connection  # Kiểm tra API đăng ký nhanh
 
 ## Cách dùng nhanh
 
-- Trên điện thoại, thanh dưới mở nhanh **Lịch**, **Việc của tôi**, **Thành viên** và **Tiền sân**. Vào **Thêm** để xem phân công, du lịch, album hoặc đăng nhập quản trị.
+- Trên điện thoại, vuốt ngang thanh điều hướng ở đầu trang để tìm mục cần xem. Bấm nút **☰** góc trên bên phải để mở toàn bộ menu, đổi chế độ hiệu ứng hoặc đăng nhập quản trị.
 - Trong **Việc của tôi**, bấm một ô thống kê để đến phần tương ứng. Tổng việc chỉ tính đề nghị đổi lượt đang chờ bạn phản hồi. Đề nghị đã gửi vẫn có trong danh sách đặt sân.
 - **Chọn tên:** chọn đúng tên và mã CL-xxxx một lần. Thiết bị chỉ ghi nhớ mã thành viên, không lưu lịch/đăng ký vào localStorage. Đổi tên ở thanh trên cùng. Nếu trình duyệt không cho ghi nhớ, tên vẫn dùng được trong tab hiện tại.
 - **Một chạm đăng ký:** buổi sắp tới có Đi / Không đi / Chưa phản hồi. Mỗi thẻ ca/sân trong tuần cũng có ba nút này. Bấm **Chi tiết** để xem danh sách hoặc **Thêm ghi chú** để ghi lời nhắn. Nếu tự lưu thất bại, khung ghi chú sẽ mở lại và giữ bản nháp.
@@ -188,11 +188,11 @@ Frontend nhận INSERT/UPDATE/DELETE qua Realtime, gom sự kiện 120ms rồi l
 
 ## Giao diện thể thao và chuyển động
 
-Trang lịch dùng nền sáng, xanh đậm và xanh chanh. Ảnh sân và thẻ đăng ký đặt cạnh nhau trên màn hình rộng, xếp dọc trên điện thoại. Bấm **Xem lịch tuần** để đến phần chọn ngày. Danh sách người đi từng ca chỉ dựng khi mở. Lịch và nút đăng ký hoạt động ngay khi có dữ liệu buổi đánh, trong khi hồ sơ và huy hiệu tiếp tục tải riêng.
+Trang lịch dùng nền sáng với thanh điều hướng xanh đậm và điểm nhấn xanh chanh. Ảnh bìa và thẻ đăng ký đặt cạnh nhau trên màn hình rộng, xếp dọc trên điện thoại. Thẻ hiện số chỗ còn lại nếu buổi đánh có giới hạn. Bấm **Xem lịch tuần** để đến phần chọn ngày. Danh sách người đi từng ca chỉ dựng khi mở. Lịch và nút đăng ký hoạt động ngay khi có dữ liệu buổi đánh, trong khi hồ sơ và huy hiệu tiếp tục tải riêng.
 
-Bấm biểu tượng lấp lánh trên thanh đầu trang để bật hoặc giảm chuyển động. Thiết bị nhớ lựa chọn và tôn trọng chế độ giảm chuyển động của hệ điều hành. Lời nhắc tự động của Cầu Cầu chỉ hiện tiêu đề. Bấm linh vật để đọc đầy đủ, mở buổi đánh hoặc tùy chỉnh.
+Bấm biểu tượng lấp lánh trên máy tính hoặc vào **Menu** trên điện thoại để bật hay giảm chuyển động. Thiết bị nhớ lựa chọn và tôn trọng chế độ giảm chuyển động của hệ điều hành. Lời nhắc tự động của Cầu Cầu chỉ hiện tiêu đề. Bấm linh vật để đọc đầy đủ, mở buổi đánh hoặc tùy chỉnh.
 
-Font Be Vietnam Pro được lưu trong dự án kèm giấy phép OFL. Trình duyệt chọn ảnh WebP 720 hoặc 1440 pixel theo màn hình, có JPEG dự phòng. Xem [ghi chú ảnh gốc](./design/visual-refresh.md) và [kết quả đo hiệu năng](./docs/project-review-2026-12-21.md).
+Font Be Vietnam Pro được lưu trong dự án kèm giấy phép OFL. Trình duyệt chọn ảnh bìa WebP 768 hoặc 1600 pixel theo màn hình. Các mục khác dùng chung bộ sáu hình minh họa. Xem [tài nguyên và prompt tạo ảnh](./design/club-artwork.md).
 
 ## Kiểm thử
 

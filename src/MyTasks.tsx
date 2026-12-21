@@ -40,10 +40,10 @@ export function MyTasks({ club, onChoose, onOpenSession }: { club: Club; onChoos
   const { pending, assignments, requests, balances, trips } = myTaskData(club, club.memberId, verified);
   const busy = !club.online || club.saveState === 'saving';
   const overview = [
-    { id: 'task-schedule', label: 'Chờ phản hồi', count: pending.length },
-    { id: 'task-booking', label: 'Đề nghị đổi lượt nhận được', count: requests.filter((r) => r.to_member_id === verified).length },
-    { id: 'task-balances', label: 'Khoản cần đối chiếu', count: balances.length },
-    { id: 'task-trips', label: 'Chuyến mở đăng ký', count: trips.length },
+    { id: 'task-schedule', Icon: CalendarDays, label: 'Chờ phản hồi', count: pending.length },
+    { id: 'task-booking', Icon: ArrowLeftRight, label: 'Yêu cầu đổi lượt', count: requests.filter((r) => r.to_member_id === verified).length },
+    { id: 'task-balances', Icon: Wallet, label: 'Khoản cần đối chiếu', count: balances.length },
+    { id: 'task-trips', Icon: Mountain, label: 'Chuyến mở đăng ký', count: trips.length },
   ];
   const total = overview.reduce((sum, item) => sum + item.count, 0);
   function showSection(id: string) {
@@ -67,8 +67,9 @@ export function MyTasks({ club, onChoose, onOpenSession }: { club: Club; onChoos
     {!club.me && <div className="activity-empty"><Users size={32} /><h2>Chọn tên để xem việc của bạn</h2><p>Không cần email để xem lịch và đăng ký nhanh.</p><button className="btn btn-dark" onClick={onChoose}>Chọn tên của tôi</button></div>}
     {club.me && <>
       <div className="task-overview">
-        {overview.map(({ id, label, count }) => (
+        {overview.map(({ id, label, count, Icon }) => (
           <button key={id} aria-controls={id} onClick={() => showSection(id)}>
+            <span className="task-type"><Icon size={18} aria-hidden /></span>
             <strong>{count}</strong><span>{label}</span><ArrowDownRight size={18} aria-hidden />
           </button>
         ))}

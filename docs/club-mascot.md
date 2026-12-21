@@ -4,7 +4,7 @@ Cầu Cầu là hình quả cầu lông vẽ bằng SVG, phối trắng ngà, xa
 
 ## Trải nghiệm
 
-- Bình thường linh vật thở nhẹ, lông đung đưa và thỉnh thoảng chớp mắt, ở góc dưới bên trái, thay trợ lý chatbot đã gỡ. Khung lời nhắn mở về phía trong màn hình trên máy tính và điện thoại.
+- Cầu Cầu nằm ở góc trên bên trái trên điện thoại và góc dưới bên trái trên máy tính. Linh vật thở nhẹ, lông đung đưa và thỉnh thoảng chớp mắt. Khung lời nhắn mở về phía trong màn hình.
 - **Cầu Cầu nổi quạu:** ở câu tấu hài tự động thứ hai, linh vật bay từ góc trái ra giữa màn hình, cau mày, lấy đà đập cầu về phía người xem. Vết nứt lan ra toàn màn hình, vài mảnh kính mờ trôi đi rồi tự tan; toàn cảnh kéo dài 4,8 giây. Sau đó chỉ lặp sau bốn câu tự động nữa, không chạy liên tục. Nhịp xuất hiện có thể chậm hơn khi có nhắc lịch hoặc thao tác của bạn.
 - Hiệu ứng chỉ là lớp trang trí; không đổi dữ liệu, không khóa cuộn hoặc chặn nút của website. Chạm, nhấn phím hoặc cuộn sẽ kết thúc ngay; mở hộp thoại, nhập liệu, chuyển tab nền hay có xác nhận đăng ký mới cũng ngắt cảnh. Không chạy khi giảm chuyển động, tắt chuyển động, tắt tấu hài hoặc ẩn linh vật.
 - Trong **Tùy chỉnh**, có công tắc riêng **Hiệu ứng đập cầu** (nhớ trên thiết bị) và nút **Xem cú đập** để xem ngay. Xem thủ công vẫn cần bật hiệu ứng và chuyển động; không cần bật tấu hài tự động.

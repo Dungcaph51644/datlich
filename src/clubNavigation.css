@@ -1,0 +1,194 @@
+/* Single sticky navigation for desktop and touch screens. */
+.club-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  color: white;
+  background: var(--navy);
+  box-shadow: 0 4px 18px #0a235416;
+}
+.club-header :focus-visible { outline-color: var(--lime); }
+.club-bar, .club-wordmark, .club-controls, .profile-switch,
+.club-links, .club-links button, .club-menu button, .club-menu-tools button {
+  display: flex;
+  align-items: center;
+}
+.club-bar { min-height: 76px; justify-content: space-between; gap: 12px; }
+.club-wordmark {
+  gap: 10px;
+  flex: none;
+  color: white;
+  font-weight: 900;
+  font-size: 20px;
+  letter-spacing: -.045em;
+  line-height: 1.12;
+}
+.club-wordmark small {
+  display: block;
+  margin-top: 4px;
+  font-weight: 600;
+  letter-spacing: .02em;
+  color: #b5caee;
+  font-size: 10px;
+}
+.club-links { position: relative; gap: 2px; }
+.club-links button, .club-menu button, .club-menu-tools button {
+  position: relative;
+  flex-shrink: 0;
+  background: transparent;
+  gap: 7px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color .16s, background-color .16s;
+}
+.club-links button {
+  min-height: 40px;
+  padding: 0 clamp(9px,.84vw,13px);
+  color: #d4def0;
+  font-size: 13px;
+  border-radius: 100px;
+}
+.club-links button:hover, .club-controls .icon-btn:hover { background: #ffffff19; color: white; }
+.club-links button[aria-current] { background: var(--lime); color: var(--navy); font-weight: 800; }
+.club-controls { gap: 4px; }
+.club-controls .icon-btn { width: 40px; height: 40px; color: #d5e2ff; background: transparent; }
+.club-controls .motion-toggle[aria-pressed=true] { color: var(--lime); }
+.club-controls .menu-toggle { display: none; position: relative; }
+.profile-switch {
+  min-height: 42px;
+  padding: 4px 12px;
+  gap: 8px;
+  border: 1px solid #ffffff26;
+  margin-left: 5px;
+  background: #ffffff0e;
+  color: white;
+  border-radius: 30px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.profile-switch:hover { background: #ffffff20; }
+.profile-switch > span:not(.avatar) { max-width: 106px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.profile-switch:has(.avatar) { padding-left: 5px; }
+.profile-switch .avatar { flex-shrink: 0; width: 31px; height: 31px; background: #c6dbff; color: var(--navy); font-weight: 800; font-size: 13px; border-radius: 50%; }
+.club-links small, .menu-toggle small, .club-menu small {
+  background: #ff8b65;
+  border-radius: 20px;
+  color: #331409;
+  font-weight: 800;
+  padding: 2px 6px;
+  font-size: 10px;
+}
+.menu-toggle small { position: absolute; top: -2px; right: -2px; }
+.club-links:has(button:nth-child(8)) button { padding-inline: 9px; }
+.club-links:has(button:nth-child(8)) svg { display: none; }
+@media (max-width: 1400px) {
+  .club-links button svg { display: none; }
+  .profile-switch > span:not(.avatar) { max-width: 90px; }
+}
+@media (max-width: 1160px) {
+  html { scroll-padding-top: 124px; }
+  .club-bar { flex-wrap: wrap; gap: 0; padding-block: max(9px, env(safe-area-inset-top)) 0; }
+  .club-links {
+    order: 3;
+    flex-basis: 100%;
+    flex-shrink: 0;
+    width: 100%;
+    padding: 8px 0 10px;
+    scroll-snap-type: x mandatory;
+    --tab-count: 7;
+    gap: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .club-links::-webkit-scrollbar { display: none; }
+  .club-links button {
+    scroll-snap-align: start;
+    flex: 0 0 calc(100% / var(--tab-count));
+    min-height: 40px;
+    justify-content: center;
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+  .club-links .travel-suffix { display: none; }
+  .club-links:has(button:nth-child(8)) button { padding-inline: 3px; }
+  .club-links button svg { display: block; }
+  .club-links button:has(small) > svg { display: none; }
+  .club-links small { padding: 2px 4px; }
+  .club-links button:focus-visible { outline-offset: -2px; outline-color: white; }
+  .club-controls .menu-toggle { display: inline-flex; margin-left: 5px; }
+  .club-controls :is(.motion-toggle,.account-toggle) { display: none; }
+  .site-footer .site-footer-links { display: none; }
+  .site-footer .site-footer-top { grid-template-columns: 1fr; padding-block: 25px; }
+}
+@media (min-width: 1001px) and (max-width: 1160px) {
+  .club-links:has(button:nth-child(8)) { --tab-count: 8; }
+}
+@media (max-width: 925px) { .club-links { --tab-count: 6; } }
+@media (max-width: 795px) { .club-links { --tab-count: 5; } }
+@media (max-width: 659px) { .club-links { --tab-count: 4; } }
+@media (max-width: 527px) { .club-links { --tab-count: 3; } }
+@media (max-width: 700px) {
+  html { scroll-padding-top: calc(112px + env(safe-area-inset-top)); }
+  .club-wordmark { font-size: 18px; gap: 8px; }
+  .club-wordmark img { width: 34px; height: 34px; }
+  .club-wordmark small { font-size: 9px; }
+  .club-controls { gap: 0; }
+  .profile-switch { min-height: 39px; gap: 6px; font-size: 12px; margin: 0; padding-right: 9px; }
+  .profile-switch .avatar { width: 28px; height: 28px; }
+  .club-controls .menu-toggle { color: white; background: #ffffff12; width: 40px; height: 40px; margin-left: 8px; border-radius: 13px; }
+  .club-links { padding-block: 9px 10px; }
+  .club-links button { font-size: 12px; min-height: 39px; gap: 6px; }
+  .club-links button svg { width: 15px; }
+  .profile-switch > span:not(.avatar) { max-width: clamp(58px, calc(100vw - 306px), 104px); }
+  .site-footer .site-footer-bottom { padding-left: 0; }
+}
+@media (max-width: 365px) {
+  .club-links button { font-size: 11px; gap: 4px; }
+  .club-wordmark { font-size: 16px; gap: 7px; }
+  .club-wordmark small { font-size: 8px; }
+  .club-controls .menu-toggle { margin-left: 4px; }
+  .profile-switch > span:not(.avatar) { max-width: 56px; }
+}
+
+/* A native dialog keeps keyboard focus and dismissal consistent with other forms. */
+.modal[open]:has(.club-menu) {
+  margin: max(8px, env(safe-area-inset-top)) auto auto;
+  width: min(480px, calc(100% - 16px));
+  max-height: calc(100dvh - max(8px, env(safe-area-inset-top)) - 14px);
+  background: white;
+  border-radius: 22px;
+}
+.modal:has(.club-menu) .modal-heading { padding: 17px 20px; border: 0; }
+.modal:has(.club-menu) .modal-body { padding: 0 15px 15px; }
+.club-menu { display: grid; gap: 5px; }
+.club-menu button {
+  padding: 8px 12px;
+  gap: 12px;
+  border-radius: 13px;
+  color: var(--ink);
+  font-size: 15px;
+}
+.club-menu button > svg:first-child {
+  width: 35px;
+  height: 35px;
+  border-radius: 11px;
+  padding: 8px;
+  color: var(--accent, var(--blue));
+  background: var(--tint, #e5edff);
+}
+.club-menu button > svg:last-child { margin-left: auto; color: #697997; }
+.club-menu button:hover { background: #f0f5ff; }
+.club-menu button[aria-current] { background: var(--navy); color: white; }
+.club-menu button[aria-current] > svg { color: var(--lime); background: transparent; }
+.club-menu-tools { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; padding-top: 13px; border-top: 1px solid var(--line); }
+.club-menu-tools button { flex: auto; justify-content: center; min-height: 44px; font-size: 12px; padding: 5px 9px; border-radius: 12px; background: #eef3fb; color: var(--navy); }
+.club-menu-tools button:hover { background: #dfe8f8; }
+@media (min-width: 540px) and (max-height: 540px) {
+  .modal[open]:has(.club-menu) { width: min(660px, calc(100% - 20px)); }
+  .modal:has(.club-menu) .modal-heading { padding: 5px 16px; }
+  .modal:has(.club-menu) .modal-body { padding: 0 12px 10px; }
+  .club-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 8px; }
+  .club-menu button { min-height: 44px; font-size: 14px; padding: 4px 9px; gap: 8px; }
+  .club-menu-tools { padding-top: 6px; margin-top: 5px; }
+}

@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import {
+  ArrowUpRight,
   BadgeCheck,
   CalendarDays,
   ChevronDown,
@@ -10,6 +11,7 @@ import {
   Menu,
   Mountain,
   ShieldCheck,
+  Sparkles,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -20,16 +22,15 @@ import type { AppPage } from './navigation';
 import type { useClub } from './useClub';
 
 const destinations = [
-  ['schedule', 'Lịch đánh', 'Lịch', CalendarDays],
-  ['tasks', 'Việc của tôi', 'Việc của tôi', ClipboardList],
-  ['members', 'Thành viên', 'Thành viên', Users],
-  ['booking', 'Phân công', 'Phân công', BadgeCheck],
-  ['finance', 'Tiền sân', 'Tiền sân', Wallet],
-  ['travel', 'Du lịch & sự kiện', 'Du lịch', Mountain],
-  ['album', 'Album đội', 'Album', Images],
-  ['history', 'Lịch sử', 'Lịch sử', History],
+  ['schedule', 'Lịch đánh', CalendarDays],
+  ['tasks', 'Việc của tôi', ClipboardList],
+  ['members', 'Thành viên', Users],
+  ['booking', 'Phân công', BadgeCheck],
+  ['finance', 'Tiền sân', Wallet],
+  ['travel', 'Du lịch & sự kiện', Mountain],
+  ['album', 'Album đội', Images],
+  ['history', 'Lịch sử', History],
 ] as const;
-const dockPages: AppPage[] = ['schedule', 'tasks', 'members', 'finance'];
 
 export function ClubNavigation({
   club,
@@ -49,27 +50,60 @@ export function ClubNavigation({
   onMotion: () => void;
 }) {
   const [menu, setMenu] = useState(false);
+  const tabs = useRef<HTMLElement>(null);
+  const isAdmin = club.account?.role === 'admin';
   const unread =
     club.booking?.notifications.filter((n) => !n.read_at).length ?? 0;
   const accountLabel = club.user ? 'Đăng xuất quản trị' : 'Đăng nhập quản trị';
   const AccountIcon = club.user ? LogOut : ShieldCheck;
+
+  // Only move the horizontal strip. Changing routes must not scroll the page
+  // away from a deep link or a dialog restored by Back.
+  useLayoutEffect(() => {
+    const nav = tabs.current;
+    if (!nav) return;
+    const revealPage = () => {
+      const current = nav.querySelector<HTMLElement>('[aria-current]');
+      if (!current || nav.scrollWidth <= nav.clientWidth) return;
+      const start =
+        current.offsetLeft - parseFloat(getComputedStyle(nav).paddingLeft);
+      const end =
+        current.offsetLeft +
+        current.offsetWidth +
+        parseFloat(getComputedStyle(nav).paddingRight);
+      if (start < nav.scrollLeft) nav.scrollLeft = start;
+      else if (end > nav.scrollLeft + nav.clientWidth)
+        nav.scrollLeft = end - nav.clientWidth;
+    };
+    revealPage();
+    window.addEventListener('resize', revealPage);
+    return () => window.removeEventListener('resize', revealPage);
+  }, [page, isAdmin]);
+
   const go = (destination: AppPage) => {
     setMenu(false);
     navigate(destination);
   };
-  function links(compact = false) {
-    return destinations.map(([key, name, short, Icon]) => {
-      if (key === 'history' && club.account?.role !== 'admin') return null;
-      if (compact && !dockPages.includes(key)) return null;
+  function links(expanded = false) {
+    return destinations.map(([key, name, Icon]) => {
+      if (key === 'history' && !isAdmin) return null;
       return (
         <button
           key={key}
+          data-destination={key}
           aria-current={page === key ? 'page' : undefined}
           onClick={() => go(key)}
         >
-          <Icon size={compact ? 20 : 16} />
-          {compact ? short : name}
+          <Icon size={expanded ? 21 : 16} aria-hidden />
+          {key === 'travel' && !expanded ? (
+            <span>
+              Du lịch<span className="travel-suffix"> & sự kiện</span>
+            </span>
+          ) : (
+            name
+          )}
           {key === 'booking' && unread > 0 && <small>{unread}</small>}
+          {expanded && <ArrowUpRight size={15} aria-hidden />}
         </button>
       );
     });
@@ -86,12 +120,12 @@ export function ClubNavigation({
               go('schedule');
             }}
           >
-            <img src="/shuttle.svg" width="40" height="40" alt="" />
+            <img src="/shuttle.svg" width="42" height="42" alt="" />
             <span>
               Cầu lông<small>và những người bạn</small>
             </span>
           </a>
-          <nav className="club-links" aria-label="Điều hướng chính">
+          <nav ref={tabs} className="club-links" aria-label="Điều hướng chính">
             {links()}
           </nav>
           <div className="club-controls">
@@ -118,39 +152,37 @@ export function ClubNavigation({
               <ChevronDown size={15} />
             </button>
             <button
-              className="icon-btn tablet-menu"
-              aria-label="Mở điều hướng"
+              className="icon-btn menu-toggle"
+              aria-label="Mở menu"
               aria-haspopup="dialog"
+              aria-expanded={menu}
               onClick={() => setMenu(true)}
             >
               <Menu size={22} />
+              {unread > 0 && <small>{unread}</small>}
             </button>
           </div>
         </div>
       </header>
-      <nav className="club-dock" aria-label="Truy cập nhanh">
-        {links(true)}
-        <button
-          aria-haspopup="dialog"
-          className={dockPages.includes(page) ? '' : 'more-active'}
-          onClick={() => setMenu(true)}
-        >
-          <Menu size={20} /> Thêm {unread > 0 && <small>{unread}</small>}
-        </button>
-      </nav>
       {menu && (
-        <Modal title="Điều hướng" onClose={() => setMenu(false)}>
+        <Modal title="Menu" onClose={() => setMenu(false)}>
           <nav className="club-menu" aria-label="Tất cả các mục">
-            {links()}
+            {links(true)}
+          </nav>
+          <div className="club-menu-tools">
+            <button aria-pressed={motion} onClick={onMotion}>
+              <Sparkles size={17} />
+              {motion ? 'Giảm hiệu ứng' : 'Bật hiệu ứng'}
+            </button>
             <button
               onClick={() => {
                 setMenu(false);
                 onAccount();
               }}
             >
-              <AccountIcon size={16} /> {accountLabel}
+              <AccountIcon size={17} /> {accountLabel}
             </button>
-          </nav>
+          </div>
         </Modal>
       )}
     </>

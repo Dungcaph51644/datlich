@@ -1,5 +1,6 @@
 import {
   ArrowDown,
+  Zap,
   ArrowUpRight,
   CalendarDays,
   Check,
@@ -21,6 +22,7 @@ type Club = ReturnType<typeof useClub>;
 export function ScheduleSpotlight({
   club,
   session,
+  weekLabel,
   busy,
   onChoose,
   onEdit,
@@ -29,6 +31,7 @@ export function ScheduleSpotlight({
 }: {
   club: Club;
   session?: CourtSession;
+  weekLabel: string;
   busy: boolean;
   onChoose: () => void;
   onEdit: (session: CourtSession) => void;
@@ -38,30 +41,29 @@ export function ScheduleSpotlight({
   return (
     <section className="spotlight" aria-label="Lên sân cùng những người bạn">
       <div className="court-cover">
-        <picture>
-          <source
-            type="image/webp"
-            srcSet="/images/court-720.webp 720w, /images/court-1440.webp 1440w"
-            sizes="(max-width: 850px) 100vw, (max-width: 1350px) 60vw, 800px"
-          />
-          <img
-            alt=""
-            src="/images/badminton-hero.jpg"
-            width="1536"
-            height="1024"
-            fetchPriority="high"
-          />
-        </picture>
+        <img
+          alt=""
+          src="/images/chibi-smash-768.webp"
+          srcSet="/images/chibi-smash-768.webp 768w, /images/chibi-smash-1600.webp 1600w"
+          sizes="(max-width: 700px) calc(100vw - 32px), (max-width: 1024px) 92vw, (max-width: 1440px) 57vw, 818px"
+          width="1600"
+          height="900"
+          fetchPriority="high"
+        />
         <div className="court-copy">
           <span className="court-label">
             <i /> Cầu lông và những người bạn
           </span>
           <h1>
-            Lên sân.
+            Hẹn nhau
             <br />
-            <em>Hết mình.</em>
+            <em>lên sân!</em>
           </h1>
-          <p>Mỗi đường cầu, thêm một kết nối.</p>
+          {!club.loading && !club.error && (
+            <p>
+              <CalendarDays size={16} /> {weekLabel}
+            </p>
+          )}
           <button
             className="btn btn-lime"
             onClick={() => scrollToClubSection('weekly')}
@@ -73,7 +75,7 @@ export function ScheduleSpotlight({
       <aside className="next-fixture">
         <div className="fixture-title">
           <h2>
-            <span />
+            <Zap size={17} fill="currentColor" aria-hidden />
             Buổi đánh sắp tới
           </h2>
           {session && (
@@ -229,6 +231,22 @@ function Fixture({
           Chi tiết <ArrowUpRight size={15} />
         </span>
       </button>
+      {!!s.max_players && (
+        <div className="fixture-capacity">
+          <div aria-hidden="true">
+            <i
+              style={{
+                width: Math.min(100, (count * 100) / s.max_players) + '%',
+              }}
+            />
+          </div>
+          <span>
+            {count >= s.max_players
+              ? 'Đã đủ người'
+              : `Còn ${s.max_players - count} chỗ`}
+          </span>
+        </div>
+      )}
       <div id="next-registration">
         <QuickRegistration
           session={s}

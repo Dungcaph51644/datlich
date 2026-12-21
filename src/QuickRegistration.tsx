@@ -326,7 +326,7 @@ export function BulkRegistration({
   const valid = selected.filter((id) => eligible.some((s) => s.id === id));
   if (!club.quickReady || eligible.length < 2) return null;
   return (
-    <details className="bulk-registration">
+    <details className="bulk-registration" id="bulk-registration">
       <summary>
         <span>
           <Check size={16} />

@@ -1,0 +1,293 @@
+/* The same section colours appear in the menu, heading artwork and shortcuts. */
+[data-page=tasks], [data-destination=tasks], #task-schedule, [aria-controls=task-schedule] {
+  --tint: #e2ebff; --accent: #1546c2; --sun: #b1cdff; --sticker: 0 0;
+}
+[data-page=members], [data-destination=members] {
+  --tint: #ede6ff; --accent: #6333b2; --sun: #d0bafe; --sticker: 50% 0;
+}
+[data-page=booking], [data-destination=booking], #task-booking, [aria-controls=task-booking] {
+  --tint: #d9f5ff; --accent: #066193; --sun: #96e2f9; --sticker: 100% 0;
+}
+[data-page=finance], [data-destination=finance], #task-balances, [aria-controls=task-balances] {
+  --tint: #d6f7eb; --accent: #05634e; --sun: #8fe7cb; --sticker: 0 100%;
+}
+[data-page=travel], [data-destination=travel], #task-trips, [aria-controls=task-trips] {
+  --tint: #ffe9d8; --accent: #9e380f; --sun: #ffc59d; --sticker: 50% 100%;
+}
+[data-page=album], [data-destination=album] {
+  --tint: #ffefd0; --accent: #814608; --sun: #ffcf65; --sticker: 100% 100%;
+}
+[data-page=history], [data-destination=history] {
+  --tint: #e5eafd; --accent: #44389a; --sun: #b8befa; --sticker: 0 0;
+}
+
+/* Keep action controls in the text area, clear of the illustration. */
+main :is(.management > .section-heading,.activity-page-heading,.team-album-page .album-heading) {
+  --art: clamp(128px, 12vw, 174px);
+  --inset: clamp(28px, 5vw, 78px);
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 28px calc(var(--inset) + var(--art) + 40px) 28px clamp(24px, 3vw, 44px);
+  border-radius: 23px;
+  min-height: calc(var(--art) + 26px);
+  margin: 0 0 24px;
+  background:
+    linear-gradient(116deg, var(--tint) 54%, transparent 87%),
+    radial-gradient(circle, #102a6323 1.15px, transparent 1.25px) right top / 9px 9px,
+    var(--tint);
+  box-shadow: inset 0 0 0 1px #1236800b;
+}
+main :is(.management > .section-heading,.activity-page-heading,.team-album-page .album-heading)::before,
+main :is(.management > .section-heading,.activity-page-heading,.team-album-page .album-heading)::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  top: 50%;
+  right: var(--inset);
+  z-index: -1;
+  width: var(--art);
+  aspect-ratio: 1;
+  transform: translateY(-50%);
+}
+main :is(.management > .section-heading,.activity-page-heading,.team-album-page .album-heading)::before {
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow: 0 0 0 12px #ffffff42, 0 0 0 13px #ffffffab;
+  transform: translateY(-46%) scale(1.15);
+}
+main :is(.management > .section-heading,.activity-page-heading,.team-album-page .album-heading)::after {
+  background: url('/images/club-stickers-960.webp') no-repeat var(--sticker) / 300% 200%;
+  filter: drop-shadow(0 7px 0 #11235113);
+}
+main :is(.management > .section-heading,.activity-page-heading,.team-album-page .album-heading) > div:first-child {
+  min-width: 0;
+}
+main :is(.management > .section-heading,.activity-page-heading,.team-album-page .album-heading) h1 {
+  font-weight: 900;
+  font-size: clamp(30px, 3.1vw, 44px);
+  line-height: 1.2;
+  letter-spacing: -.047em;
+  color: var(--navy);
+  margin: 10px 0 0;
+  gap: 10px;
+  text-wrap: balance;
+}
+main :is(.management > .section-heading,.activity-page-heading,.team-album-page .album-heading) p {
+  color: #384d70;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 8px 0 0;
+}
+main :is(.management > .section-heading,.activity-page-heading,.team-album-page .album-heading)
+  :is(.section-kicker,.section-eyebrow,.album-eyebrow) {
+  color: var(--accent);
+  margin: 0;
+  font-weight: 800;
+}
+main .management > .section-heading .section-kicker::before,
+main .activity-page-heading .section-eyebrow::before,
+main .team-album-page .album-eyebrow::before {
+  background: repeating-linear-gradient(90deg,var(--accent) 0 4px,transparent 4px 7px);
+}
+main .management > .section-heading .count-chip {
+  color: var(--accent);
+  font-weight: 700;
+  background: #ffffffc7;
+}
+main .management > .section-heading .btn-soft { background: #fff; color: var(--ink); }
+main .management > .section-heading .heading-actions { flex-wrap: wrap; justify-content: flex-end; }
+main .management > .section-heading .btn, main .activity-page-heading .btn { flex-shrink: 0; max-width: 100%; overflow-wrap: anywhere; }
+
+/* Tasks and individual member cards */
+main .task-overview > button[aria-controls] {
+  color: var(--accent);
+  background: var(--tint);
+  border: 1px solid transparent;
+  transition: border-color .16s;
+}
+main .task-overview > button:hover { border-color: var(--accent); }
+main .task-overview > button :is(strong,span,svg) { color: inherit; }
+main .task-overview > button svg { top: 16px; right: 16px; }
+main .task-overview > button .task-type {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+  background: #ffffffc7;
+}
+main .task-overview > button .task-type svg { position: static; }
+main .task-section > h2 svg, main .activity-intro > svg { color: var(--accent); }
+main .task-section > h2 small { background: var(--tint); color: var(--accent); }
+main .task-card-heading .text-btn { color: var(--blue); }
+main .task-section { scroll-margin-top: 12px; }
+main .task-section:focus-visible { outline: 3px solid var(--sun); }
+main .member-card > .avatar, .picker-list .avatar, .attendance-row .avatar, .booking-assignment .avatar {
+  background: #dfebff;
+  color: #204db8;
+  border-color: #c2d7ff;
+  border-radius: 50%;
+}
+main .member-card .avatar-1, .picker-list button:nth-child(4n+2) .avatar { background: #ffdcc9; color: #9d3914; border-color: #ffcab1; }
+main .member-card .avatar-2, .picker-list button:nth-child(4n+3) .avatar { background: #e9dfff; color: #6533b8; border-color: #dac7ff; }
+main .member-card .avatar-3, .picker-list button:nth-child(4n) .avatar { background: #cef6e6; color: #126951; border-color: #aaebd4; }
+main .member-card::after { border: 9px solid #edf2ff; width: 85px; height: 85px; right: -47px; bottom: -45px; }
+main .member-card .member-info h3 small { color: #5225a3; background: #eee7ff; }
+main .member-info .honors-collection-link { background: #f3efff; color: var(--accent); }
+main .member-toolbar .search { background: #f6f8fe; border-color: var(--line); }
+main .check-label { font-size: 12px; }
+main .search, .modal .search { color: var(--blue); }
+main .search input, .modal .search input { color: var(--ink); }
+main .search:focus-within, .modal .search:focus-within { border-color: var(--blue); box-shadow: 0 0 0 3px #2259ec12; }
+main .check-label input { accent-color: var(--blue); }
+main .directory-switch button[aria-pressed=true] { background: var(--accent); }
+
+/* Assignments, finance and events */
+main .booking-assignment.mine { background: #f3fbff; border-color: #8dd2f3; box-shadow: 0 0 0 3px #52bfed22; }
+main .booking-assignment .assignment-week { background: var(--tint); color: var(--accent); }
+main .booking-assignment .assignment-sessions { border-color: var(--line); }
+main .booking-assignment .assignment-bottom { border-color: var(--line); }
+main .booking-tabs button.selected { background: var(--navy); }
+main .booking-verification, main .activities-page .activity-verification { box-shadow: var(--card-shadow); }
+main :is(.booking-verification, .activity-verification) > svg {
+  color: var(--accent,var(--blue));
+  background: var(--tint,#e9edff);
+  padding: 9px;
+  border-radius: 14px;
+  width: 40px;
+  height: 40px;
+}
+main .activity-page-heading .lime-dot { color: var(--accent); }
+main .activity-card, main .activity-card h2, main .activity-intro strong { color: var(--ink); }
+main .activity-card .activity-card-top > span { color: var(--accent); }
+main .activity-card-top > svg { padding: 6px; width: 32px; height: 32px; border-radius: 50%; color: var(--accent); background: var(--tint); }
+main .activity-intro { background: #ffffffb0; }
+main .badminton .activity-card { background: linear-gradient(130deg,#edfff9,white 52%); }
+main .activity-card-bottom > strong { color: var(--ink); }
+main .audit-icon { color: var(--accent); background: var(--tint); }
+main .audit-row strong { color: var(--ink); }
+
+/* Album styles must also win when the gallery stylesheet is loaded on demand. */
+main .team-album-page { --album-lime: var(--lime); color: var(--ink); padding-top: 0; }
+main .team-album-page .album-topline { border: none; padding: 0; min-height: 54px; }
+main .team-album-page .album-heading :is(.album-title-spark,.album-heading-mark) { display: none; }
+main .team-album-page .album-heading h1 > span:first-of-type { color: var(--blue); }
+main .team-album-page .album-heading-aside { align-items: center; gap: 14px; min-width: 0; }
+main .team-album-page .album-heading-aside > div { color: var(--ink); text-align: center; }
+main .team-album-page .album-heading-aside strong { font-size: 30px; letter-spacing: -.04em; font-weight: 800; }
+main .team-album-page .album-tabs { background: #e6ecfa; border-color: var(--line); }
+main .team-album-page .album-tabs button.active, main .team-album-page .album-categories button.active { background: var(--navy); color: white; }
+main .team-album-page .album-categories button:not(.active) { border-color: var(--line); background: white; }
+main .team-album-page .album-toolbar, main .team-album-page .album-search { border-color: #c6d3e9; }
+main .team-album-page .album-collection-heading h2 { color: var(--ink); }
+main .team-album-page .album-create-card { background: #fff9ea; border-color: #d2ab59; }
+main .team-album-page .album-create-card > span { background: #ffebad; border: 0; color: var(--ink); }
+main .team-album-page .album-create-card strong { color: var(--ink); }
+@media (max-width: 1024px) {
+  main :is(.management > .section-heading,.activity-page-heading,.team-album-page .album-heading) {
+    align-items: start;
+    flex-direction: column;
+    justify-content: center;
+    --art: 135px;
+    --inset: 5vw;
+    padding-block: 23px;
+  }
+  main .management > .section-heading .heading-actions { justify-content: start; }
+  main .team-album-page .album-heading-aside { flex-direction: row; flex-wrap: wrap; }
+  main .team-album-page .album-heading-aside > div { flex-direction: row; align-items: center; text-align: left; }
+}
+@media (max-width: 700px) {
+  main :is(.management > .section-heading,.activity-page-heading,.team-album-page .album-heading) {
+    --art: clamp(87px, 26vw, 132px);
+    --inset: 3vw;
+    padding: 21px 17px;
+    min-height: 135px;
+    gap: 13px;
+    border-radius: 19px;
+    margin-bottom: 16px;
+  }
+  main :is(.management > .section-heading,.activity-page-heading,.team-album-page .album-heading)::before,
+  main :is(.management > .section-heading,.activity-page-heading,.team-album-page .album-heading)::after {
+    top: max(67px, calc(var(--art) * .6));
+  }
+  main :is(.management > .section-heading,.activity-page-heading,.team-album-page .album-heading) > div:first-child {
+    padding-right: calc(var(--art) + var(--inset));
+  }
+  main :is(.management > .section-heading,.activity-page-heading,.team-album-page .album-heading) h1 {
+    font-size: clamp(23px, 6vw, 30px); gap: 8px; line-height: 1.23;
+  }
+  main :is(.management > .section-heading,.activity-page-heading,.team-album-page .album-heading) p {
+    font-size: 12px;
+  }
+  main .management > .section-heading .count-chip { font-size: 11px; padding: 5px 9px; }
+  main .team-album-page .album-topline { min-height: 45px; }
+  main .team-album-page .album-heading-aside { gap: 10px; justify-content: space-between; width: 100%; }
+  main .team-album-page .album-heading-aside > div { max-width: 47%; flex: auto; min-width: 0; gap: 5px; }
+  main .team-album-page .album-heading-aside > div span { font-size: 10px; }
+  main .team-album-page .album-heading-aside strong { font-size: 23px; }
+  main .team-album-page .album-heading-aside button { padding: 9px 12px; }
+  main .my-tasks-page .section-heading p { display: none; }
+  main .task-overview { gap: 10px; margin: 16px 0; }
+  main .task-overview > button .task-type { width: 26px; height: 26px; border-radius: 8px; }
+  main .task-overview > button .task-type svg { width: 16px; }
+  main .task-overview > button svg { top: 15px; right: 12px; }
+  main .members-grid { gap: 12px; }
+  main .member-toolbar { margin-bottom: 14px; }
+  main .directory-switch { margin-bottom: 12px; }
+}
+
+/* Programmatic mountain print behind trip covers, also visible if a photo fails. */
+main .trip-cover {
+  --sky: #ffd39e; --horizon: #fff1c8; --ridge: #eb845e; --hills: #893b54;
+  --sun-x: 70%;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at var(--sun-x) 36%,#fffbdc 0 27px,#fffbdc55 28px 38px,transparent 39px),
+    linear-gradient(var(--sky),var(--horizon) 78%);
+}
+main .activity-card:nth-child(3n+2) .trip-cover {
+  --sky: #95defa; --horizon: #faf6c5; --ridge: #38acb9; --hills: #135581;
+  --sun-x: 28%;
+}
+main .activity-card:nth-child(3n) .trip-cover {
+  --sky: #b6bafe; --horizon: #ffe0d0; --ridge: #9382d6; --hills: #43377e;
+  --sun-x: 53%;
+}
+main .trip-cover::before, main .trip-cover::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-color: var(--ridge);
+  clip-path: polygon(0 59%, 13% 36%, 22% 52%, 32% 23%, 49% 63%, 58% 45%, 70% 63%, 87% 30%, 100% 55%, 100% 100%, 0 100%);
+}
+main .trip-cover::after {
+  background: repeating-linear-gradient(115deg,transparent 0 4px,#ffffff0b 4px 5px),var(--hills);
+  clip-path: polygon(0 44%, 23% 74%, 38% 56%, 50% 75%, 73% 90%, 91% 56%, 100% 62%, 100% 100%, 0 100%);
+}
+main .activity-card:nth-child(even) .trip-cover::before { transform: scaleX(-1); }
+main .activity-card:nth-child(3n) .trip-cover::after { transform: scaleX(-1); }
+main .trip-cover > span { background: #081b41ed; font-size: 11px; }
+main .booking-verification .booking-realtime-missing { grid-column: 1 / -1; }
+@media (max-width: 700px) {
+  main .booking-verification {
+    display: grid;
+    align-items: start;
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+  }
+  main .booking-verification :is(.btn,.text-btn) {
+    grid-column: 2;
+    justify-self: start;
+    margin: 0;
+    min-height: 40px;
+  }
+  main .booking-verification > div { min-width: 0; }
+}

@@ -11,6 +11,8 @@ import './clubMascot.css';
 import './mascotSmash.css';
 import './textContrast.css';
 import './club.css';
+import './clubNavigation.css';
+import './clubSections.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

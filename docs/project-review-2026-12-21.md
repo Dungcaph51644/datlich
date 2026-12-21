@@ -1,6 +1,14 @@
 # Rà soát hiệu năng ngày 21/12/2026
 
-## Sau khi cập nhật giao diện và luồng đăng ký
+## Điều hướng trên điện thoại
+
+Ở giao diện hiện tại, thanh điều hướng cố định ở đầu trang. Người dùng có thể vuốt ngang hoặc bấm ☰ để xem tất cả các mục. Hình ảnh, kiểu hiển thị và cách sử dụng được mô tả trong [README](../README.md#cách-dùng-nhanh).
+
+- Bản dựng cục bộ đã qua 362/362 kiểm thử, bao gồm [hai kiểm thử điều hướng](../tests/club-navigation.test.tsx). Kiểm tra TypeScript và `git diff --check` đều đạt.
+- Chromium 156 với dữ liệu mô phỏng không ghi nhận tràn ngang toàn trang ở 7 mục chính trên 16 độ rộng từ 320 đến 1600 px. Đã thử vuốt, mở menu, chọn mục, chuyển tuần và đăng ký. Khi xoay ngang ở 568 × 320, 740 × 360 và 844 × 390 px, cả 7 mục đều hiện trong menu hai cột mà không cần cuộn. Chưa thử trên điện thoại thật.
+- Sau khi thay [ảnh bìa mèo Chibi](../design/club-artwork.md), CSS trang đầu là 41,90 kB gzip. JavaScript chính và Supabase cộng lại là 196,48 kB gzip. Hai bản ảnh bìa WebP có dung lượng 51.824 và 155.270 byte. Khi mở lịch lần đầu ở 390 px với tỉ lệ điểm ảnh 1, trình duyệt tải bản 768 px.
+
+## Số đo trước khi chuyển menu lên đầu trang
 
 Trang lịch, việc cá nhân, danh sách thành viên, phân công, tiền sân, du lịch và album dùng chung thanh điều hướng. Điện thoại có thanh truy cập nhanh ở cạnh dưới. Người mới xem được lịch trước khi chọn tên. Trong lịch tuần, chọn tên ngay trên một ca sẽ đưa người dùng trở về ca đó.
 
