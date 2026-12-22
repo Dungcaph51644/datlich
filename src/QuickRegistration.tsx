@@ -193,6 +193,8 @@ export function QuickRegistration({
             note
           )}
         </>
+      ) : closed ? (
+        <p className="quick-closed">{closed}</p>
       ) : (
         <button
           className="btn btn-lime full"

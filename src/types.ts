@@ -75,7 +75,16 @@ export interface BulkResult {
   ok: boolean;
   message?: string;
 }
+export interface ClubAnnouncement {
+  id: string;
+  message: string;
+  priority: 'normal' | 'urgent';
+  expires_at: string;
+  updated_at: string;
+  version: number;
+}
 export interface QuickSnapshot {
+  announcements?: ClubAnnouncement[];
   version: number;
   sessions: CourtSession[];
   members: Member[];
@@ -83,6 +92,7 @@ export interface QuickSnapshot {
   roster: Roster[];
 }
 export interface Snapshot {
+  announcements?: ClubAnnouncement[];
   memberHub?: MemberHub | null;
   memberHubError?: string;
   sessions: CourtSession[];

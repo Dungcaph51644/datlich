@@ -2,7 +2,7 @@
 
 Bản giao diện này dùng xanh navy cho thanh điều hướng, xanh chanh cho mục đang chọn và xanh dương cho các nút chính. Trên điện thoại, người dùng đổi trang bằng cách vuốt dải mục ở đầu trang hoặc mở menu bằng nút góc trên bên phải.
 
-Hai ảnh bên dưới được tạo bằng công cụ image_gen tích hợp. Hình ảnh không chứa tên, ảnh hay dữ liệu đăng ký của nhóm.
+Các ảnh bên dưới được tạo bằng công cụ image_gen tích hợp. Hình ảnh không chứa tên, ảnh hay dữ liệu đăng ký của nhóm.
 
 ## Ảnh bìa mèo Chibi
 
@@ -16,6 +16,43 @@ Asset type: wide 16:9 landscape, full-bleed hero artwork for a Vietnamese badmin
 Draw one adorable fluffy orange tabby kitten with a cream white muzzle and belly, very big shiny deep brown anime eyes full of joy, tiny pink blushing cheeks, smile with pink tongue, tiny fangs, perky ears and a curled striped tail. Oversized round head and tiny chibi body. Wearing a sporty chartreuse headband and bright lime yellow badminton jersey with cobalt blue trim, blue shorts and tiny court shoes. Mid-air in a joyful leaping badminton smash, one paw firmly holding a single badminton racket up and to the right, the other paw out for balance. A small white feather shuttlecock floats above and to the kitten's left. Racket has an elegant oval head with visible string mesh and slim shaft. Silhouette immediately readable even at mobile sizes.
 Very important asymmetric composition: the entire LEFT 49% is uninterrupted deep midnight navy blue (#071B45), with an extremely subtle soft blue gradient only, reserved as clear negative space for the website title to be overlaid later. All characters, gear, shuttlecock and bright accents stay in the RIGHT HALF of the image. The kitten is large and engaging, its face centered near x=73%, y=43% of the entire canvas. Keep the ears, tail, feet and racket inside the frame with breathing room on all sides. The character occupies most of the height. Behind the kitten an electric cobalt blue badminton court in perspective, swooping hand-inked cyan speed strokes, curved swoosh and a few golden four-point sparkles and tiny stars, a warm butter-yellow halo of light, fading smoothly into midnight navy toward the left. No dividing line.
 Polished Japanese kawaii sports illustration, bouncy gesture, big expressive face, clean thick midnight-blue ink outlines, crisp cel shading with soft glowing highlights and a subtle screen print texture. Saturated inviting colors, uplifting and playful. No humans, no photography, no other characters, no text or lettering, no numbers, no logos or watermarks, no border or UI.
+```
+
+## Bộ ảnh bìa tự chuyển
+
+Ba ảnh dùng [mèo cam](../public/images/chibi-smash-768.webp) làm ảnh tham chiếu. Prompt cuối cùng cho mỗi ảnh gồm phần chung bên dưới, một dòng mới và đoạn riêng của nhân vật. Tất cả được tạo bằng image_gen tích hợp và xuất sang WebP.
+
+### Phần chung
+
+```text
+Use case: stylized-concept
+Asset type: wide landscape 16:9 full-bleed website cover, one image, no typography.
+Use the supplied badminton kitten banner as style and layout reference for another poster in the same collection. Create a completely new illustration for the same Vietnamese badminton club. Replace the cat and reimagine the motion. Match the lovely polished Japanese chibi mascot proportions, dynamic athletic inking, expressive face with oversized glossy eyes, tiny rosy cheeks, crisp cel shading with soft rim lighting, rich color, brushstroke energy and playful star flashes. Original character design.
+Composition is critical. Match the reference's asymmetry. Leave the entire left 50% pure deep ink navy (#01194e), quietly blending into color at the right. All characters, gear and bright details stay inside the right half, except subtle perspective court lines at the very bottom. Large expressive face at x=74% of total canvas width. One character, one slim oval badminton racket with fine mesh and a thin shaft, and one small white feather shuttlecock clearly visible. Keep the full silhouette, equipment, ears and shoes inside the canvas, with a narrow safe margin. A glimpse of the net behind the player and a vivid badminton court in perspective on the lower right. No humans, no cats, no other characters, no text, no numbers, no letters, no logos, no UI, no frames, no watermark.
+```
+
+### Thỏ trắng
+
+[Bản 768 px](../public/images/chibi-bunny-768.webp) · [Bản 1600 px](../public/images/chibi-bunny-1600.webp)
+
+```text
+The athlete is a fluffy snow-white chibi rabbit with pink inner ears streaming back, big plum eyes, a smiling open mouth and a tiny front tooth, in a hot pink headband, rose pink jersey with lilac accents, pleated violet badminton skort and cute pink court shoes. The bunny is airborne in a graceful mid-swing, chasing a white shuttle that hangs just above its head to the left. Racket lifted in the paw on the viewer's right. Ears lifted and angled away from racket. Bright amethyst court, swirling lavender and cherry-blossom pink light trails and little gold sparkles, dreamy violet twilight glow.
+```
+
+### Gấu trúc
+
+[Bản 768 px](../public/images/chibi-panda-768.webp) · [Bản 1600 px](../public/images/chibi-panda-1600.webp)
+
+```text
+A round fluffy black-and-white chibi giant panda, with cute panda ears, black eye patches and happy dark twinkling eyes. Wearing a turquoise sweatband, mint and teal badminton jersey with lemon stripe, navy sports shorts, white trainers. A springy low defensive lunge with one leg out, swinging a racket in front of its body toward a low white shuttle to the left of the panda on the viewer's lower center-right. Keep the racket head fully inside the right half, to the left of the panda and below its cheek. Show its joyful determined expression, brows and adorable pink cheeks. A bright emerald and turquoise court with arcs of glowing mint, flecks of neon yellow and playful golden four-point sparkles. Keep the happy face large and the whole character tall within the right half.
+```
+
+### Vịt vàng
+
+[Bản 768 px](../public/images/chibi-duck-768.webp) · [Bản 1600 px](../public/images/chibi-duck-1600.webp)
+
+```text
+A round sunshine-yellow baby duck chibi with little curled feather tuft, smooth orange duck bill, joyful open smile and one eye winking. Wearing a cobalt blue sporty visor cap and sky-blue badminton jersey with orange piping, tiny orange court shoes. Both feet tucked up in a playful, triumphant sideways hop, racket gripped by wing on the viewer's right angled overhead and free wing out to balance. A small white shuttle streaks in, high to the duck's left. A cobalt-blue outdoor badminton court in warm tangerine sunset light, sherbet coral sun disc behind the duck, golden speed swooshes and sparkles spreading on the right, smoothly falling away to deep navy on the left.
 ```
 
 ## Minh họa từng trang

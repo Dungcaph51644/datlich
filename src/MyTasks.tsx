@@ -1,18 +1,22 @@
 import React from 'react';
-import { ArrowDownRight, ArrowRight, ArrowLeftRight, BadgeCheck, CalendarDays, ClipboardCheck, Mountain, Users, Wallet } from 'lucide-react';
+import { ArrowDownRight, ArrowRight, ArrowLeftRight, BadgeCheck, CalendarDays, ChartColumn, ClipboardCheck, Mountain, Users, Wallet } from 'lucide-react';
 import { needsReply } from './attendanceIndex';
-import { formatDate } from './lib';
+import { formatDate, vietnamDateKey } from './lib';
 import { currency, weekLabel, memberName } from './bookingUtils';
 import { effectivePaid, type ClubActivity } from './activityTypes';
 import { scrollToClubSection } from './SportUI';
-import { navigateRoute } from './navigation';
+import { navigateRoute, type AppRoute } from './navigation';
 import { QuickRegistration } from './QuickRegistration';
 import type { CourtSession, Snapshot } from './types';
 import type { useClub } from './useClub';
 
 type Club = ReturnType<typeof useClub>;
+const PersonalStats = React.lazy(() =>
+  Promise.all([import('./PersonalStats'), import('./personalStats.css')]).then(([module]) => module),
+);
+
 export function myTaskData(club: Snapshot, memberId: string | null, verifiedId: string | null, now = new Date()) {
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  const today = vietnamDateKey(now);
   const upcoming = club.sessions.filter((s) => s.booking_status !== 'cancelled' && new Date(s.session_date + 'T' + s.end_time + '+07:00') > now);
   const pending = upcoming.filter((s) => memberId && (!s.deadline || new Date(s.deadline) > now) && needsReply(club, s.id, memberId));
   const assignments = club.booking?.assignments.filter((a) => a.member_id === verifiedId && a.week_end >= today) ?? [];
@@ -35,9 +39,18 @@ export function myTaskData(club: Snapshot, memberId: string | null, verifiedId: 
   return { pending, assignments, requests, balances, trips };
 }
 
-export function MyTasks({ club, onChoose, onOpenSession }: { club: Club; onChoose: () => void; onOpenSession: (session: CourtSession) => void }) {
+export function MyTasks({ club, route, onChoose, onVerify, onOpenSession }: {
+  club: Club;
+  route: AppRoute;
+  onChoose: () => void;
+  onVerify: () => void;
+  onOpenSession: (session: CourtSession) => void;
+}) {
+  const stats = route.view === 'stats';
   const verified = club.booking?.verified_member_id ?? null;
-  const { pending, assignments, requests, balances, trips } = myTaskData(club, club.memberId, verified);
+  const { pending, assignments, requests, balances, trips } = stats
+    ? { pending: [], assignments: [], requests: [], balances: [], trips: [] }
+    : myTaskData(club, club.memberId, verified);
   const busy = !club.online || club.saveState === 'saving';
   const overview = [
     { id: 'task-schedule', Icon: CalendarDays, label: 'Chờ phản hồi', count: pending.length },
@@ -59,13 +72,33 @@ export function MyTasks({ club, onChoose, onOpenSession }: { club: Club; onChoos
   }
   function openActivity(activity: ClubActivity) { navigateRoute({ page: activity.kind === 'trip' ? 'travel' : 'finance', activity: activity.id }); }
   return <section className="management my-tasks-page">
-    <div className="section-heading"><div><span className="section-kicker">CÁ NHÂN</span><h1>Việc của tôi <span className="count-chip">{total} việc cần xem</span></h1><p className="muted">Theo dõi đăng ký, phân công và các khoản cần thanh toán.</p></div>{club.me && <button className="btn btn-soft" onClick={onChoose}><Users size={16} /> {club.me.display_name} · Đổi tên</button>}</div>
+    <div className="section-heading">
+      <div>
+        <span className="section-kicker">CÁ NHÂN</span>
+        <h1>Việc của tôi {!stats && <span className="count-chip">{total} việc cần xem</span>}</h1>
+        <p className="muted">{stats ? 'Theo dõi lịch đã đăng ký và tiền sân theo tháng.' : 'Theo dõi đăng ký, phân công và các khoản cần thanh toán.'}</p>
+      </div>
+      {club.me && <button className="btn btn-soft" onClick={onChoose}><Users size={16} /> {club.me.display_name} · Đổi tên</button>}
+    </div>
+    <div className="directory-switch task-views" role="group" aria-label="Nội dung cá nhân">
+      <button aria-pressed={!stats} onClick={() => navigateRoute({ page: 'tasks', view: undefined, month: undefined })}>
+        <ClipboardCheck size={17} aria-hidden /> Việc cần xem
+      </button>
+      <button aria-pressed={stats} onClick={() => navigateRoute({ page: 'tasks', view: 'stats' })}>
+        <ChartColumn size={17} aria-hidden /> Thống kê cá nhân
+      </button>
+    </div>
     {club.loading && <p role="status">Đang lấy dữ liệu mới nhất…</p>}
     {club.bookingError && <div className="alert danger" role="alert">Chưa tải được việc đặt sân: {club.bookingError}</div>}
     {club.activityError && <div className="alert danger" role="alert">Chưa tải được tiền sân và du lịch: {club.activityError} <button className="text-btn" onClick={() => void club.reload()}>Thử lại</button></div>}
     {!club.loading && !club.activities && !club.activityError && <div className="alert">Dữ liệu tiền sân và du lịch chưa sẵn sàng. Mở mục Tiền sân để kiểm tra kết nối hoặc cấu hình backend.</div>}
-    {!club.me && <div className="activity-empty"><Users size={32} /><h2>Chọn tên để xem việc của bạn</h2><p>Không cần email để xem lịch và đăng ký nhanh.</p><button className="btn btn-dark" onClick={onChoose}>Chọn tên của tôi</button></div>}
-    {club.me && <>
+    {!club.me && !club.loading && <div className="activity-empty"><Users size={32} /><h2>{stats ? 'Chọn tên để xem thống kê' : 'Chọn tên để xem việc của bạn'}</h2><p>Không cần email để xem lịch và đăng ký nhanh.</p><button className="btn btn-dark" onClick={onChoose}>Chọn tên của tôi</button></div>}
+    {club.me && stats && (
+      <React.Suspense fallback={<p role="status">Đang mở thống kê…</p>}>
+        <PersonalStats club={club} member={club.me} month={route.month} onVerify={onVerify} onOpenSession={onOpenSession} />
+      </React.Suspense>
+    )}
+    {club.me && !stats && <>
       <div className="task-overview">
         {overview.map(({ id, label, count, Icon }) => (
           <button key={id} aria-controls={id} onClick={() => showSection(id)}>

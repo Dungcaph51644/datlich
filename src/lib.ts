@@ -95,10 +95,13 @@ const vietnamDate = new Intl.DateTimeFormat('en-CA', {
   month: '2-digit',
   day: '2-digit',
 });
-export function vietnamToday() {
-  const parts = vietnamDate.formatToParts(new Date());
+export function vietnamDateKey(date: Date) {
+  const parts = vietnamDate.formatToParts(date);
   const get = (part: string) => parts.find((p) => p.type === part)!.value;
-  return new Date(`${get('year')}-${get('month')}-${get('day')}T12:00:00`);
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+export function vietnamToday() {
+  return new Date(`${vietnamDateKey(new Date())}T12:00:00`);
 }
 export function addDays(date: Date, days: number) {
   const next = new Date(date);
@@ -147,11 +150,19 @@ export function registrationArgs(
     p_expected_note_version: field === 'note' ? (row?.note_version ?? 0) : null,
   };
 }
+export function courtTime(session: CourtSession, time: string) {
+  return Date.parse(session.session_date + 'T' + time + '+07:00');
+}
+
+export function localDeadline(value?: string | null) {
+  if (!value) return '';
+  const d = new Date(new Date(value).getTime() + 7 * 3600000);
+  return d.toISOString().slice(0, 16);
+}
+
 export function registrationClosed(session: CourtSession, admin = false) {
   if (session.booking_status === 'cancelled') return 'Buổi đánh đã hủy';
-  if (
-    new Date(`${session.session_date}T${session.end_time}+07:00`) <= new Date()
-  )
+  if (courtTime(session, session.end_time) <= Date.now())
     return 'Buổi đánh đã kết thúc';
   if (!admin && session.deadline && new Date(session.deadline) <= new Date())
     return 'Đã hết hạn đăng ký';

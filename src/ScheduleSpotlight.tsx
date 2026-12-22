@@ -1,5 +1,4 @@
 import {
-  ArrowDown,
   Zap,
   ArrowUpRight,
   CalendarDays,
@@ -13,7 +12,9 @@ import { formatDate } from './lib';
 import { sessionAttendance } from './attendanceIndex';
 import { MemberAvatar } from './MemberAvatar';
 import { QuickRegistration } from './QuickRegistration';
-import { scrollToClubSection } from './SportUI';
+import { FixtureCountdown } from './FixtureCountdown';
+import type { FixtureTime } from './scheduleTime';
+import { CourtCover } from './CourtCover';
 import { BOOKING_LABELS, type CourtSession } from './types';
 import type { useClub } from './useClub';
 
@@ -21,8 +22,9 @@ type Club = ReturnType<typeof useClub>;
 
 export function ScheduleSpotlight({
   club,
-  session,
+  fixture,
   weekLabel,
+  motionEnabled,
   busy,
   onChoose,
   onEdit,
@@ -30,53 +32,31 @@ export function ScheduleSpotlight({
   onCreate,
 }: {
   club: Club;
-  session?: CourtSession;
+  fixture?: FixtureTime;
   weekLabel: string;
+  motionEnabled: boolean;
   busy: boolean;
   onChoose: () => void;
   onEdit: (session: CourtSession) => void;
   onDetail: (session: CourtSession) => void;
   onCreate: () => void;
 }) {
+  const session = fixture?.session;
   return (
     <section className="spotlight" aria-label="Lên sân cùng những người bạn">
-      <div className="court-cover">
-        <img
-          alt=""
-          src="/images/chibi-smash-768.webp"
-          srcSet="/images/chibi-smash-768.webp 768w, /images/chibi-smash-1600.webp 1600w"
-          sizes="(max-width: 700px) calc(100vw - 32px), (max-width: 1024px) 92vw, (max-width: 1440px) 57vw, 818px"
-          width="1600"
-          height="900"
-          fetchPriority="high"
-        />
-        <div className="court-copy">
-          <span className="court-label">
-            <i /> Cầu lông và những người bạn
-          </span>
-          <h1>
-            Hẹn nhau
-            <br />
-            <em>lên sân!</em>
-          </h1>
-          {!club.loading && !club.error && (
-            <p>
-              <CalendarDays size={16} /> {weekLabel}
-            </p>
-          )}
-          <button
-            className="btn btn-lime"
-            onClick={() => scrollToClubSection('weekly')}
-          >
-            Xem lịch tuần <ArrowDown size={17} />
-          </button>
-        </div>
-      </div>
+      <CourtCover
+        weekLabel={!club.loading && !club.error ? weekLabel : undefined}
+        motionEnabled={motionEnabled}
+      />
       <aside className="next-fixture">
         <div className="fixture-title">
           <h2>
             <Zap size={17} fill="currentColor" aria-hidden />
-            Buổi đánh sắp tới
+            {fixture?.started
+              ? session?.booking_status === 'booked'
+                ? 'Đang diễn ra'
+                : 'Đến giờ theo lịch'
+              : 'Buổi đánh sắp tới'}
           </h2>
           {session && (
             <span className={`badge ${session.booking_status}`}>
@@ -92,14 +72,14 @@ export function ScheduleSpotlight({
             <i />
             <i />
           </div>
-        ) : session ? (
+        ) : fixture ? (
           <Fixture
-            key={session.id}
+            key={fixture.session.id}
             club={club}
-            session={session}
+            fixture={fixture}
             onChoose={onChoose}
-            onDetail={() => onDetail(session)}
-            onEdit={() => onEdit(session)}
+            onDetail={() => onDetail(fixture.session)}
+            onEdit={() => onEdit(fixture.session)}
             busy={busy}
           />
         ) : (
@@ -128,19 +108,20 @@ export function ScheduleSpotlight({
 
 function Fixture({
   club,
-  session: s,
+  fixture,
   onDetail,
   onChoose,
   onEdit,
   busy,
 }: {
   club: Club;
-  session: CourtSession;
+  fixture: FixtureTime;
   onDetail: () => void;
   onChoose: () => void;
   onEdit: () => void;
   busy: boolean;
 }) {
+  const s = fixture.session;
   const { rows, counts } = sessionAttendance(club, s.id);
   const count =
     club.quickReady || club.account ? counts.going : (s.going_count ?? 0);
@@ -154,28 +135,31 @@ function Fixture({
       (s.organizer_id && club.booking?.verified_member_id === s.organizer_id));
   return (
     <>
-      <div className="fixture-time">
-        <time dateTime={s.session_date}>
-          <strong>{s.session_date.slice(8)}</strong>Tháng{' '}
-          {Number(s.session_date.slice(5, 7))}
-        </time>
-        <div>
-          <span>{formatDate(s.session_date, { weekday: 'long' })}</span>
-          <strong>
-            {s.start_time.slice(0, 5)} – {s.end_time.slice(0, 5)}
-          </strong>
+      <div className="fixture-timing">
+        <div className="fixture-time">
+          <time dateTime={s.session_date}>
+            <strong>{s.session_date.slice(8)}</strong>Tháng{' '}
+            {Number(s.session_date.slice(5, 7))}
+          </time>
+          <div>
+            <span>{formatDate(s.session_date, { weekday: 'long' })}</span>
+            <strong>
+              {s.start_time.slice(0, 5)} – {s.end_time.slice(0, 5)}
+            </strong>
+          </div>
+          {editable && (
+            <button
+              className="icon-btn"
+              disabled={busy}
+              title="Cập nhật đặt sân"
+              aria-label="Cập nhật đặt sân"
+              onClick={onEdit}
+            >
+              <Edit3 size={17} />
+            </button>
+          )}
         </div>
-        {editable && (
-          <button
-            className="icon-btn"
-            disabled={busy}
-            title="Cập nhật đặt sân"
-            aria-label="Cập nhật đặt sân"
-            onClick={onEdit}
-          >
-            <Edit3 size={17} />
-          </button>
-        )}
+        <FixtureCountdown fixture={fixture} />
       </div>
       <div className="fixture-place">
         <MapPin size={17} />

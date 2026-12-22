@@ -80,7 +80,46 @@ main[data-page], .club-bar {
   object-fit: contain;
   object-position: right bottom;
   mask-image: linear-gradient(transparent, #000 3%);
+  opacity: 0;
+  transition: opacity .48s ease-in-out;
 }
+.court-cover img[data-current=true] { opacity: 1; }
+.court-cover img[data-cover=panda] { width: 94%; }
+.court-cover img[data-cover=bunny] { width: 96%; }
+.cover-controls {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  margin-top: 18px;
+  gap: 2px;
+}
+.cover-controls button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 36px;
+  border-radius: 20px;
+  color: white;
+}
+.cover-controls button:focus-visible { outline-color: var(--lime); }
+.cover-controls .cover-play {
+  width: 34px;
+  height: 34px;
+  margin-right: 5px;
+  border: 1px solid #ffffff59;
+  background: #03174199;
+}
+.cover-dot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  background: #ffffffa6;
+  border-radius: 10px;
+  transition: width .2s, background-color .2s;
+}
+.cover-dot:hover::before { background: white; }
+.cover-dot[aria-pressed=true]::before { width: 24px; background: var(--lime); }
+.cover-play:hover { color: var(--lime); }
 .court-cover::before {
   content: '';
   z-index: 0;
@@ -433,7 +472,8 @@ main .alert, main .alert span, .modal .form-help { font-size: 13px; }
     padding-bottom: 19px;
   }
   .next-fixture .fixture-title { grid-column: 1 / -1; }
-  .next-fixture .fixture-time { grid-column: 1; grid-row: 2; margin: 18px 0 12px; gap: 10px; }
+  .next-fixture .fixture-timing { grid-column: 1; grid-row: 2; }
+  .next-fixture .fixture-time { gap: 10px; }
   .next-fixture .fixture-place { grid-column: 1; grid-row: 3 / span 2; }
   .next-fixture .fixture-team { grid-column: 2; grid-row: 2; padding-block: 15px; align-self: end; }
   .next-fixture .fixture-capacity { grid-column: 2; grid-row: 3; }
@@ -442,7 +482,8 @@ main .alert, main .alert span, .modal .form-help { font-size: 13px; }
 }
 @media (max-width: 1024px) {
   .spotlight { grid-template-columns: minmax(0, 1fr); gap: 14px; }
-  .court-cover { min-height: 33vw; padding: 28px 32px; }
+  .court-cover { min-height: 33vw; padding: 22px 32px; }
+  .cover-controls { margin-top: 10px; }
   .court-copy h1 { font-size: clamp(42px,6.8vw,65px); margin: 14px 0 17px; }
   .court-copy .btn { margin-top: 20px; min-height: 42px; }
   .court-copy p { max-width: none; font-size: 13px; }
@@ -454,13 +495,19 @@ main .alert, main .alert span, .modal .form-help { font-size: 13px; }
   .club-status { min-height: 45px; font-size: 11px; gap: 4px; }
   .club-status > span { gap: 5px; }
   .club-status .connection { font-size: 10px; text-align: right; }
-  .court-cover { border-radius: 20px; min-height: clamp(188px, 52vw, 265px); padding: clamp(17px, 5vw, 30px); }
+  .court-cover { border-radius: 20px; min-height: clamp(188px, 52vw, 265px); padding: 12px clamp(17px, 5vw, 30px); }
+  .court-cover img[data-cover=panda] { width: 85%; }
+  .court-cover img[data-cover=bunny] { width: 91%; }
+  .cover-controls { margin-top: 6px; gap: 0; }
+  .cover-controls button { width: 25px; height: 32px; }
+  .cover-controls .cover-play { width: 29px; height: 29px; margin-right: 4px; }
+  .cover-dot[aria-pressed=true]::before { width: 19px; }
   .court-label { display: none; }
   .court-copy { display: flex; flex-direction: column; align-items: flex-start; }
   .court-copy h1 { font-size: clamp(24px, 9cqw, 55px); margin: 14px 0 4px; }
   .court-copy p { order: -1; font-size: clamp(10px, 3.3cqw, 14px); gap: 5px; }
   .court-copy p svg { width: 1.2em; height: 1.2em; }
-  .court-copy .btn { font-size: 12px; min-height: 39px; padding: 9px 15px; gap: 8px; margin-top: 18px; }
+  .court-copy .btn { font-size: 12px; min-height: 39px; padding: 9px 15px; gap: 8px; margin-top: 12px; }
   .next-fixture { padding: 0 19px 12px; border-radius: 20px; }
   .fixture-title { margin-inline: -19px; padding: 14px 19px; }
   #next-registration::before { left: -29px; }
@@ -523,6 +570,8 @@ main .alert, main .alert span, .modal .form-help { font-size: 13px; }
 }
 @media (max-width: 380px) {
   :root { --gutter: 11px; }
+  .court-cover img:is([data-cover=smash],[data-cover=duck]) { width: 92%; }
+  .court-cover img[data-cover=panda] { width: 79%; }
   .club-status { font-size: 10px; }
   .club-status > span:first-child svg { display: none; }
   .fixture-title h2 { gap: 6px; }

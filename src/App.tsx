@@ -36,6 +36,7 @@ import {
   configured,
   dateKey,
   formatDate,
+  localDeadline,
   loginRedirectUrl,
   message,
   monday,
@@ -55,6 +56,9 @@ import {
 import { needsReply, sessionAttendance } from './attendanceIndex';
 import { ClubNavigation } from './ClubNavigation';
 import { ScheduleSpotlight } from './ScheduleSpotlight';
+import { useScheduleTime } from './scheduleTime';
+import { ClubAnnouncements } from './ClubAnnouncements';
+import { MonthlyRecap } from './MonthlyRecap';
 import { useClub } from './useClub';
 import { MemberStyleProvider } from './MemberAvatar';
 import './memberHonors.css';
@@ -170,11 +174,7 @@ export default function App() {
   const goingSessions = inWeek.filter((s) =>
     club.memberId && sessionAttendance(club, s.id).rows.get(club.memberId)?.status === 'going');
   const shown = inWeek.filter((s) => (!day || s.session_date === day) && (sessionFilter === 'all' || (sessionFilter === 'pending' ? pendingSessions : goingSessions).some((row) => row.id === s.id)));
-  const next = page === 'schedule' ? club.sessions.find(
-    (s) =>
-      s.booking_status !== 'cancelled' &&
-      new Date(`${s.session_date}T${s.end_time}+07:00`) > new Date(),
-  ) : undefined;
+  const schedule = useScheduleTime(page === 'schedule', club.sessions, club.announcements);
   const busy = club.saveState === 'saving' || !club.online || !configured;
   const handledSessionRoute = useRef<string | null>(null);
   useEffect(() => {
@@ -311,12 +311,19 @@ export default function App() {
           </>
         )}
 
-        {page === 'schedule' && (
+        {schedule && (
           <>
             {route.session && !club.loading && !club.error && !club.sessions.some((s) => s.id === route.session) && <div className="alert" role="status">Buổi đánh trong liên kết không còn tồn tại hoặc chưa tải được. <button className="text-btn" onClick={() => navigateRoute({ session: undefined })}>Về lịch tuần</button></div>}
-            <ScheduleSpotlight
+            <ClubAnnouncements
+              key={club.account?.user_id}
               club={club}
-              session={next}
+              active={schedule.active}
+              busy={busy}
+            />
+            <ScheduleSpotlight
+              motionEnabled={motionEnabled}
+              club={club}
+              fixture={schedule.fixture}
               weekLabel={`Tuần ${weekRange}`}
               busy={busy}
               onChoose={() => setModal({ type: 'choose', returnTo: 'next-registration' })}
@@ -324,6 +331,9 @@ export default function App() {
               onDetail={openAttendance}
               onCreate={() => startCreation('session')}
             />
+            {club.me && !club.loading && (
+              <MonthlyRecap data={club} member={club.me} now={schedule.now} />
+            )}
             <section className="week-section" id="weekly">
               <div className="section-heading">
                 <div>
@@ -556,7 +566,15 @@ export default function App() {
           </>
         )}
 
-        {page === 'tasks' && <MyTasks club={club} onChoose={() => setModal({ type: 'choose' })} onOpenSession={openAttendance} />}
+        {page === 'tasks' && (
+          <MyTasks
+            club={club}
+            route={route}
+            onChoose={() => setModal({ type: 'choose' })}
+            onVerify={() => setModal({ type: 'verify-booking' })}
+            onOpenSession={openAttendance}
+          />
+        )}
         {page === 'booking' && <BookingPage club={club} />}
         {page === 'album' && (
           <Suspense
@@ -1467,11 +1485,6 @@ function SessionForm({
           deadline: null,
         } as CourtSession)
       : undefined);
-  function localDeadline(value?: string | null) {
-    if (!value) return '';
-    const d = new Date(new Date(value).getTime() + 7 * 3600000);
-    return d.toISOString().slice(0, 16);
-  }
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (conflict || removed) return;

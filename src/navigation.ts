@@ -9,6 +9,8 @@ export interface AppRoute {
   activity?: string;
   album?: string;
   photo?: string;
+  view?: 'stats';
+  month?: string;
 }
 const pages = new Set<AppPage>(['schedule', 'members', 'history', 'booking', 'finance', 'travel', 'album', 'tasks']);
 const eventName = 'club-route-change';
@@ -34,6 +36,10 @@ function clean(route: AppRoute): AppRoute {
     if (route.session) result.session = route.session.slice(0, 200);
   }
   if ((result.page === 'finance' || result.page === 'travel') && route.activity) result.activity = route.activity.slice(0, 200);
+  if (result.page === 'tasks' && route.view === 'stats') {
+    result.view = 'stats';
+    if (route.month && validRouteDate(route.month + '-01')) result.month = route.month;
+  }
   if (result.page === 'album') {
     if (route.album) result.album = route.album.slice(0, 200);
     if (route.photo) result.photo = route.photo.slice(0, 200);
@@ -51,12 +57,14 @@ export function readRoute(hash = typeof window === 'undefined' ? '' : window.loc
     activity: params.get('activity') ?? undefined,
     album: params.get('album') ?? undefined,
     photo: params.get('photo') ?? undefined,
+    view: params.get('view') === 'stats' ? 'stats' : undefined,
+    month: params.get('month') ?? undefined,
   });
 }
 export function routeHash(route: AppRoute) {
   const normalized = clean(route);
   const params = new URLSearchParams();
-  for (const key of ['week', 'day', 'session', 'activity', 'album', 'photo'] as const) {
+  for (const key of ['week', 'day', 'session', 'activity', 'album', 'photo', 'view', 'month'] as const) {
     const value = normalized[key];
     if (value) params.set(key, value);
   }

@@ -166,3 +166,14 @@ test('Legacy finance uses its own shared roster, preserving consistency with its
   assert.equal(result.snapshot, finalClub);
   assert.equal(result.activities!.club, finalClub);
 });
+
+test('Optional notices share the existing snapshot and malformed rows do not break the schedule', async () => {
+  const notice = { id: '1', priority: 'urgent', message: 'Đổi sân', expires_at: '2027-01-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z', version: 1 };
+  const announcements = [null, notice, { ...notice, expires_at: 'invalid' }, { ...notice, message: {} }];
+  const data = { ...combined(), club: { ...club(), announcements } };
+  const { client, calls } = clientWith([ok(data)]);
+  const result = await loadClubSnapshots(client, null, { current: null });
+  assert.deepEqual(result.snapshot?.announcements, [notice]);
+  assert.equal(result.booking!.club, result.snapshot);
+  assert.equal(calls.length, 1);
+});

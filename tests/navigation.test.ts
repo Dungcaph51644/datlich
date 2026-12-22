@@ -66,3 +66,11 @@ test('Shared URLs retain the deployment subdirectory and encode album/photo para
   assert.deepEqual(readRoute(new URL(url).hash), { page: 'album', album: 'a b', photo: 'p&1' });
   assert.equal(routeHash({ page: 'booking', activity: 'stale', session: 'stale' }), '#booking');
 });
+
+test('personal stats links retain only a valid month and never bind a member or leak to other pages', () => {
+  const stats = { page: 'tasks', view: 'stats', month: '2025-12' } as const;
+  assert.deepEqual(readRoute(routeHash(stats) + '&member=else'), stats);
+  assert.deepEqual(readRoute('#tasks?view=stats&month=2026-13'), {page:'tasks',view:'stats'});
+  assert.equal(routeHash({page:'tasks',month:'2026-02'}),'#tasks');
+  assert.equal(routeHash({...stats,page:'finance'}),'#finance');
+});

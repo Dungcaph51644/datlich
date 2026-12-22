@@ -32,7 +32,18 @@ function quickSnapshot(value: unknown): QuickSnapshot {
   if (!record(value) || !integer(value.version, 1) || !['sessions', 'members', 'attendance', 'roster'].every((key) => Array.isArray(value[key]))) {
     throw new Error('Dữ liệu lịch mới nhất từ máy chủ không hợp lệ. Hãy tải lại hoặc cập nhật cơ sở dữ liệu.');
   }
-  return value as unknown as QuickSnapshot;
+  const snapshot = value as unknown as QuickSnapshot;
+  if (value.announcements === undefined) return snapshot;
+  // Keep the schedule usable even if an optional announcement is malformed.
+  const announcements = Array.isArray(snapshot.announcements)
+    ? snapshot.announcements.filter((item) =>
+        record(item) && typeof item.id === 'string' && integer(item.version, 1) &&
+        typeof item.message === 'string' && item.message.trim() &&
+        (item.priority === 'normal' || item.priority === 'urgent') &&
+        typeof item.expires_at === 'string' && Number.isFinite(Date.parse(item.expires_at)) &&
+        typeof item.updated_at === 'string' && Number.isFinite(Date.parse(item.updated_at)))
+    : undefined;
+  return { ...snapshot, announcements };
 }
 
 function bookingSnapshot(value: unknown, club: QuickSnapshot): BookingData {

@@ -251,6 +251,7 @@ export function useClub(supabase = defaultClient) {
               ? prior.memberHub
               : null,
           memberHubError: prior.memberHubError,
+          announcements: snapshot?.announcements,
           sessions,
           account,
           members,

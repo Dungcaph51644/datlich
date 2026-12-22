@@ -2,6 +2,24 @@
 
 React + TypeScript + Vite, Tailwind và Supabase. Đăng ký cầu lông nhanh: **mở link → chọn tên → bấm Đi**. Phân công CS, tài chính và du lịch dùng danh tính đã xác minh bằng mã cá nhân hoặc tài khoản Supabase Auth.
 
+## Trang Lịch đánh
+
+- Đồng hồ dùng giờ Việt Nam và bỏ qua ca đã hủy. Trong 60 phút cuối trước hạn đăng ký, thẻ hiện số phút còn lại để đăng ký. Khi đến giờ, thẻ đếm thời gian còn lại của ca và giữ nhãn trạng thái đặt sân. Hết giờ, lịch tự chuyển sang ca tiếp theo.
+- Sau khi chọn tên, chạm vào thẻ tháng ngay dưới ảnh bìa và buổi đánh để mở **Thống kê cá nhân**. Thẻ chỉ hiện số ca đăng ký Đi, thời lượng và chuyên cần của tháng hiện tại.
+- Để bật **Thông báo nhóm**, trên dự án đã cài [bản cập nhật thao tác nhanh](./supabase/migrations/202611110003_practical_updates.sql), chạy [migration thông báo](./supabase/migrations/202612220001_club_announcements.sql) trong Supabase SQL Editor và triển khai giao diện mới. Đồng hồ và thẻ tháng dùng dữ liệu lịch sẵn có.
+- Quản trị viên chọn **Đăng thông báo** hoặc chạm vào thanh thông báo đang hiện để thêm, sửa, gỡ. Mỗi tin có tối đa 280 ký tự, tự ẩn vào giờ đã chọn và mặc định tồn tại khoảng 24 giờ. Tin quan trọng hiện trước, sau đó ưu tiên tin vừa cập nhật. **Khách xem lịch cũng đọc được**, nên tránh đăng thông tin riêng tư.
+- Dữ liệu thông báo đi cùng `get_app_snapshot` và dùng tín hiệu `booking_sync` hiện có. Không cần thêm bảng riêng tư vào Realtime. Khi không có tin còn hạn, thành viên và khách không thấy thanh thông báo.
+
+## Thống kê cá nhân
+
+Mở **Việc của tôi → Thống kê cá nhân** rồi chọn tên. Bấm mũi tên, chọn tháng trong danh sách hoặc chạm vào cột trên biểu đồ 6 tháng gần đây. Danh sách tháng có ít nhất 12 tháng và mở rộng tới tháng đầu tiên có dữ liệu. Liên kết `#tasks?view=stats&month=2026-11` mở tháng 11/2026 trên thiết bị đang dùng, không chứa mã thành viên.
+
+- **Ca và giờ** dựa trên lựa chọn **Đi** ở các ca đã đặt sân và đã kết thúc theo giờ Việt Nam. Mỗi ca tính riêng. Giờ trùng nhau chỉ cộng một lần. Mở một dòng lịch để xem chi tiết.
+- **Chuyên cần** là tỷ lệ số ngày có ít nhất một đăng ký Đi trên số ngày có lịch dành cho người đó. Mỗi ngày tính một lần kể cả khi có nhiều sân. Ngày không phản hồi vẫn nằm trong mẫu số. Nếu chưa có ca đủ điều kiện, tỷ lệ hiện dấu gạch ngang. Đây là dữ liệu đăng ký, chưa có điểm danh tại sân.
+- **Tiền sân** chỉ hiện trong thống kê khi tên đang chọn khớp với danh tính đã xác minh. Có thể nhập mã ngay tại đây. Tổng tiền bằng tiền thu và thu bổ sung trừ khoản hoàn theo tháng ghi sổ, kể cả thu trước khi chốt phí. Nếu tháng này nhận hoàn nhiều hơn số đã đóng, tổng sẽ âm. Bỏ qua giao dịch đã hủy, bảng phí đã hủy hoặc gộp vào bảng khác, chuyến đi và phần tự đánh dấu đã đóng của người phụ trách. Bấm **Giao dịch** để mở từng bảng phí.
+
+Ứng dụng tải phần thống kê khi mở mục này và tính từ dữ liệu đã đồng bộ. Đổi tháng không gọi thêm API. Tính năng này không yêu cầu migration mới.
+
 ## Huy hiệu vui và avatar
 
 Vào **Thành viên → Huy hiệu & avatar** để xem bộ sưu tập 7 huy hiệu, tiến độ, ghim huy hiệu đã đạt và chọn 4 avatar lầy lội (Jerry, mèo, vịt, ếch). Thành viên đã xác minh được đổi diện mạo của chính mình và bình chọn Cây hài/Đồng đội dễ thương mỗi tháng; chọn tên không cấp quyền này. Avatar và huy hiệu ghim lưu trên máy chủ, dùng chung ở danh sách tên, đăng ký và phân công.
@@ -191,6 +209,8 @@ Frontend nhận INSERT/UPDATE/DELETE qua Realtime, gom sự kiện 120ms rồi l
 Trang lịch dùng nền sáng với thanh điều hướng xanh đậm và điểm nhấn xanh chanh. Ảnh bìa và thẻ đăng ký đặt cạnh nhau trên màn hình rộng, xếp dọc trên điện thoại. Thẻ hiện số chỗ còn lại nếu buổi đánh có giới hạn. Bấm **Xem lịch tuần** để đến phần chọn ngày. Danh sách người đi từng ca chỉ dựng khi mở. Lịch và nút đăng ký hoạt động ngay khi có dữ liệu buổi đánh, trong khi hồ sơ và huy hiệu tiếp tục tải riêng.
 
 Bấm biểu tượng lấp lánh trên máy tính hoặc vào **Menu** trên điện thoại để bật hay giảm chuyển động. Thiết bị nhớ lựa chọn và tôn trọng chế độ giảm chuyển động của hệ điều hành. Lời nhắc tự động của Cầu Cầu chỉ hiện tiêu đề. Bấm linh vật để đọc đầy đủ, mở buổi đánh hoặc tùy chỉnh.
+
+Ảnh bìa trang lịch lần lượt hiện mèo cam, thỏ trắng, gấu trúc và vịt vàng. Sau 6 giây, trang tải ảnh kế tiếp và giữ ảnh cũ cho đến khi ảnh mới sẵn sàng. Bấm một chấm dưới nút **Xem lịch tuần** để chọn ảnh hoặc bấm nút tạm dừng để ngừng tự đổi. Thiết bị nhớ lựa chọn tạm dừng. Khi cuộn qua ảnh bìa hoặc chuyển sang tab khác, bộ đếm tự dừng. Khi giảm chuyển động trên trang hoặc trên thiết bị, bạn vẫn có thể chọn ảnh bằng tay.
 
 Font Be Vietnam Pro được lưu trong dự án kèm giấy phép OFL. Trình duyệt chọn ảnh bìa WebP 768 hoặc 1600 pixel theo màn hình. Các mục khác dùng chung bộ sáu hình minh họa. Xem [tài nguyên và prompt tạo ảnh](./design/club-artwork.md).
 

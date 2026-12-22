@@ -115,6 +115,24 @@ test('Name picker needs one click and uses member ID even when names match', () 
   assert.equal(screen.queryByRole('textbox', { name: /email/i }), null);
 });
 
+test('guest registration prompt switches to the closed status after the deadline', () => {
+  const guest = club({ me: null, memberId: null });
+  const ui = render(
+    <QuickRegistration featured club={guest} session={session} onChoose={() => {}} />,
+  );
+  assert.ok(screen.getByRole('button', { name: /Chọn tên/ }));
+  ui.rerender(
+    <QuickRegistration
+      featured
+      club={guest}
+      session={{ ...session, deadline: '2020-01-01T10:00:00Z' }}
+      onChoose={() => {}}
+    />,
+  );
+  assert.ok(screen.getByText('Đã hết hạn đăng ký'));
+  assert.equal(screen.queryByRole('button', { name: /Chọn tên/ }), null);
+});
+
 test('Status remains unconfirmed while saving; note auto-save does not disable status buttons', async () => {
   let complete!: (value: boolean) => void;
   let args: Record<string, unknown> | null = null;
