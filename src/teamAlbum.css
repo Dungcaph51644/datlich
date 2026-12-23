@@ -1644,3 +1644,35 @@
     top: 2px;
   }
 }
+
+/* Photo controls are also opened from the schedule. */
+.modal .album-upload-dialog { gap: 13px; }
+.modal .album-upload-dialog .field, .modal .album-upload-summary strong { color: var(--ink); }
+.modal .album-upload-drop {
+  background: #f3f7ff;
+  border-color: #a0bcef;
+  color: #1748ba;
+  padding: 20px 14px;
+  gap: 9px;
+}
+.modal .album-upload-drop.dragging { background: #e3edff; border-color: var(--blue); }
+.modal .album-upload-drop :is(p, small),
+.modal .album-upload-summary,
+.modal .album-form > p:not(.form-error) {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.modal .album-upload-dialog .btn.primary { background: var(--blue); color: white; }
+.modal .album-upload-dialog .btn.primary:hover:not(:disabled) { background: #103dbb; }
+.modal .album-upload-dialog:has(.album-upload-queue) .album-upload-drop {
+  padding: 10px;
+  gap: 3px;
+}
+.modal .album-upload-dialog:has(.album-upload-queue) .album-upload-drop > :is(svg, strong, p) { display: none; }
+.modal .album-upload-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: white;
+  padding-block: 8px;
+}

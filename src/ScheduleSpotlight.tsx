@@ -14,6 +14,8 @@ import { MemberAvatar } from './MemberAvatar';
 import { QuickRegistration } from './QuickRegistration';
 import { FixtureCountdown } from './FixtureCountdown';
 import type { FixtureTime } from './scheduleTime';
+import { CourtDirections } from './CourtDirections';
+import { RecentMoments } from './RecentMoments';
 import { CourtCover } from './CourtCover';
 import { BOOKING_LABELS, type CourtSession } from './types';
 import type { useClub } from './useClub';
@@ -64,6 +66,7 @@ export function ScheduleSpotlight({
               {BOOKING_LABELS[session.booking_status]}
             </span>
           )}
+          <RecentMoments />
         </div>
         {club.loading ? (
           <div className="fixture-loading" role="status">
@@ -159,13 +162,16 @@ function Fixture({
             </button>
           )}
         </div>
-        <FixtureCountdown fixture={fixture} />
+        <div className="fixture-shortcuts">
+          <FixtureCountdown fixture={fixture} />
+          <CourtDirections session={s} />
+        </div>
       </div>
       <div className="fixture-place">
         <MapPin size={17} />
         <div>
           <strong>
-            {s.venue} · {s.court}
+            {s.venue} <span className="fixture-court">· {s.court}</span>
           </strong>
           {s.address && <p>{s.address}</p>}
         </div>

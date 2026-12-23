@@ -4,6 +4,9 @@ React + TypeScript + Vite, Tailwind và Supabase. Đăng ký cầu lông nhanh: 
 
 ## Trang Lịch đánh
 
+- **Chỉ đường** có ở thẻ buổi đánh, lịch tuần, cửa sổ chi tiết và nội dung sao chép gửi nhóm. Nút mở ghim Google Maps đã lưu cho sân. Khi chưa có ghim, ứng dụng mở Google Maps để tìm đường theo tên sân và địa chỉ.
+- **Khoảnh khắc gần đây** hiện hai ảnh mới tải lên gần nhất của toàn đội, bỏ qua ảnh và album trong Thùng rác. Bấm tai thỏ để xem ảnh lớn, vuốt đổi ảnh hoặc chọn biểu tượng thùng rác. Xác nhận xoá sẽ ẩn ảnh trên cả Lịch đánh và Album đội. Có thể khôi phục trong **Album đội → Thùng rác**.
+- Chọn biểu tượng **Thêm ảnh** hoặc chạm vào tai thỏ còn trống để chọn album, thêm ảnh và chú thích. Nếu nhóm chưa có album, bạn có thể tạo album đầu tiên tại đây. Ảnh dùng chung với [Album đội](#album-đội), kể cả quyền xem, tải lên và xoá của khách. Trang lịch chỉ tải hai ảnh thu nhỏ trước khi mở ảnh lớn.
 - Đồng hồ dùng giờ Việt Nam và bỏ qua ca đã hủy. Trong 60 phút cuối trước hạn đăng ký, thẻ hiện số phút còn lại để đăng ký. Khi đến giờ, thẻ đếm thời gian còn lại của ca và giữ nhãn trạng thái đặt sân. Hết giờ, lịch tự chuyển sang ca tiếp theo.
 - Sau khi chọn tên, chạm vào thẻ tháng ngay dưới ảnh bìa và buổi đánh để mở **Thống kê cá nhân**. Thẻ chỉ hiện số ca đăng ký Đi, thời lượng và chuyên cần của tháng hiện tại.
 - Để bật **Thông báo nhóm**, trên dự án đã cài [bản cập nhật thao tác nhanh](./supabase/migrations/202611110003_practical_updates.sql), chạy [migration thông báo](./supabase/migrations/202612220001_club_announcements.sql) trong Supabase SQL Editor và triển khai giao diện mới. Đồng hồ và thẻ tháng dùng dữ liệu lịch sẵn có.

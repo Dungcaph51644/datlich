@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { configured, message, supabase } from './lib';
 import type { TeamAlbumSnapshot } from './albumTypes';
 
-export interface AlbumTransport {
+export interface AlbumTransport<T = TeamAlbumSnapshot> {
   configured: boolean;
-  load: () => Promise<TeamAlbumSnapshot>;
+  load: () => Promise<T>;
   subscribe: (
     change: () => void,
     status: (connected: boolean) => void,
@@ -38,8 +38,33 @@ const transport: AlbumTransport = {
   },
 };
 
+function snapshotRevision(snapshot: TeamAlbumSnapshot) {
+  if (
+    !snapshot ||
+    snapshot.version !== 1 ||
+    !Array.isArray(snapshot.albums) ||
+    !Array.isArray(snapshot.photos)
+  ) {
+    throw new Error('Máy chủ trả về dữ liệu album không hợp lệ.');
+  }
+  return snapshot.revision;
+}
+
 export function useTeamAlbum(api: AlbumTransport = transport) {
-  const [data, setData] = useState<TeamAlbumSnapshot | null>(null);
+  const store = useAlbumFeed(api, snapshotRevision);
+  return {
+    ...store,
+    connected: store.connected && !!store.data?.realtime_enabled,
+  };
+}
+
+// The two-photo preview and the full album share refresh, offline and write handling.
+export const subscribeToAlbum = transport.subscribe;
+export function useAlbumFeed<T>(
+  api: AlbumTransport<T>,
+  getRevision?: (data: T) => number,
+) {
+  const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [online, setOnline] = useState(navigator.onLine);
   const [connected, setConnected] = useState(false);
@@ -69,17 +94,12 @@ export function useTeamAlbum(api: AlbumTransport = transport) {
     }
     try {
       const snapshot = await api.load();
-      if (
-        !snapshot ||
-        snapshot.version !== 1 ||
-        !Array.isArray(snapshot.albums) ||
-        !Array.isArray(snapshot.photos)
-      ) {
-        throw new Error('Máy chủ trả về dữ liệu album không hợp lệ.');
-      }
+      const nextRevision = getRevision?.(snapshot);
       if (mounted.current && sequence === generation.current) {
-        if (snapshot.revision < revision.current) return;
-        revision.current = snapshot.revision;
+        if (nextRevision !== undefined) {
+          if (nextRevision < revision.current) return;
+          revision.current = nextRevision;
+        }
         ready.current = true;
         setData(snapshot);
         setError('');
@@ -96,7 +116,7 @@ export function useTeamAlbum(api: AlbumTransport = transport) {
     } finally {
       if (mounted.current && sequence === generation.current) setLoading(false);
     }
-  }, [api]);
+  }, [api, getRevision]);
 
   useEffect(() => {
     mounted.current = true;
@@ -184,7 +204,7 @@ export function useTeamAlbum(api: AlbumTransport = transport) {
     data,
     loading,
     online,
-    connected: online && connected && !!data?.realtime_enabled,
+    connected: online && connected,
     error,
     notice,
     saveState,

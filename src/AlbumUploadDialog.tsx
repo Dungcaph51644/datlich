@@ -58,7 +58,7 @@ export function AlbumUploadDialog({
   write,
 }: {
   albumId: string;
-  albums: TeamAlbum[];
+  albums: Pick<TeamAlbum, 'id' | 'title' | 'deleted_at'>[];
   online: boolean;
   onClose: () => void;
   write: (task: () => Promise<unknown>, success?: string) => Promise<boolean>;
@@ -299,6 +299,9 @@ export function AlbumUploadDialog({
   return (
     <Modal title="Thêm ảnh vào album" onClose={close} protectUnsaved={false} wide>
       <div className="album-upload-dialog">
+        <p className="form-help">
+          Ảnh được chia sẻ công khai trong Album đội. Hai ảnh mới nhất cũng hiện trên Lịch đánh.
+        </p>
         <label className="field">
           <span>Album nhận ảnh</span>
           <select

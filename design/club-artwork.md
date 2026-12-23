@@ -4,6 +4,29 @@ Bản giao diện này dùng xanh navy cho thanh điều hướng, xanh chanh ch
 
 Các ảnh bên dưới được tạo bằng công cụ image_gen tích hợp. Hình ảnh không chứa tên, ảnh hay dữ liệu đăng ký của nhóm.
 
+## Nền trời và đường cầu
+
+Dùng một cảnh trời xanh cho toàn trang, phía sau các thẻ. Trình duyệt tự chọn [ảnh ngang 1586 × 992](../public/images/club-sky-wide.webp) hoặc [ảnh dọc 852 × 1846](../public/images/club-sky-portrait.webp). Cả hai được tạo bằng image_gen tích hợp, sau đó nén WebP. Ảnh dọc dùng bản ngang gốc làm tham chiếu. Quy tắc hiển thị nằm ở đầu [club.css](../src/club.css).
+
+### Prompt ảnh ngang
+
+```text
+Use case: stylized-concept
+Asset type: one wide 16:10 full-bleed landscape illustration, the actual BACKGROUND wallpaper of a friendly Vietnamese badminton club website. No UI, absolutely no lettering.
+An airy dreamy blue morning sky in a polished Japanese sports anime illustration, a bright playful sense of badminton in the clouds. Intentional asymmetric border composition. Pale luminous powder blue sky melting into an almost white cool blue center. Billowing fluffy white summer cumulus clouds with soft periwinkle and mint-blue cel-shaded shadows frame both extreme side edges, denser toward the lower corners. A few long delicate white and aqua curved flight trails, small scattered white sparkles, rare little butter-yellow four-point star flashes. Hand-painted clean shapes with a soft touch, crisp and refined, beautiful light and depth. No horizon or landscape, all sky.
+Composition is critical: almost all of this illustration will be hidden behind website cards. The interesting details must be right against the outer margin. Draw THREE very SMALL detailed white feather badminton shuttlecocks, recognizable tapered conical fan of white feathers, thin blue band and round white cork tip, floating diagonally on elegant airy arcing swooshes. Place one at the extreme LEFT margin about 4% in from the left edge and 27% down, one at the extreme RIGHT margin 4% from right and 53% down, and one on the low LEFT at 7% from left and 79% down. Each shuttle is tiny, roughly 4% of total picture width. Keep a large uninterrupted nearly-white pale icy blue negative space in the center 70% with a few long faint brush wisps. Keep the top center especially clear and light. The edges can be a little more saturated pastel sky blue. The lighting must stay bright and soft throughout. Subtle restrained color, delightful and sportif.
+Exclude characters, people, animals, rackets, balls, buildings, trees, mountains, ground, courts, sun disk, sunset, dark colors, scattered confetti, large objects, geometric border, mockup, logo, watermark, text or typography.
+```
+
+### Prompt ảnh dọc
+
+```text
+Use case: stylized-concept
+Asset type: portrait 9:19.5 phone wallpaper. A new PORTRAIT version of this artwork. Use the supplied image as style, light, colors, and subject reference. Make a tall vertical composition with the same hand-painted, bright pale summer sky, soft white clouds with blue and mint anime cel-shaded detail, tiny butter yellow four-point star sparks, fine white swooshing trails and little white feather badminton shuttlecocks with a blue band and round white cork. Airy sporty and playful. This is the actual full bleed background, no UI whatsoever.
+Important composition for a narrow vertical phone screen: very light almost-white icy blue negative space in the central 75 percent, with some subtle swooshing arcs and long wispy streaks of ivory, powder blue and pale mint. The outer sides are a little more saturated sky blue. Delicate sunlit cumulus clouds rising from both edges among soft light. The artwork must be most interesting in the very thin margins. Include only TWO tiny white feather badminton shuttlecocks with curved trails. Each is a miniature accent about 4 percent of the entire picture width. One at the extreme left edge, its center at x=5% y=34%, another on the extreme right edge at x=95% y=62%. The feathered shuttles have clean silhouettes and just enough color contrast against blue. Upper 20% especially quiet, pale and light. All sky from top to bottom.
+Avoid large objects, sports player, characters, people, animals, balls, buildings, landscape, trees, horizon, ground, rackets, sun disk, dark colors, sunset, busy confetti, typography, text, brands, watermarks, device frame, card, interface, mockup.
+```
+
 ## Ảnh bìa mèo Chibi
 
 Trình duyệt chọn [bản rộng 768 px](../public/images/chibi-smash-768.webp) hoặc [bản rộng 1600 px](../public/images/chibi-smash-1600.webp). Chữ, ngày và nút xem lịch được hiển thị bằng HTML để phù hợp với chiều rộng màn hình.

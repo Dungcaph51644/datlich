@@ -32,6 +32,7 @@ import {
 import { albumPhotoUrl } from './albumMedia';
 import { useTeamAlbum } from './useTeamAlbum';
 import { AlbumUploadDialog } from './AlbumUploadDialog';
+import { AlbumTrashDialog } from './AlbumTrashDialog';
 import { AlbumLightbox } from './AlbumLightbox';
 import { AlbumSpace as FloatingPhotos } from './AlbumSpace';
 import { normalizeSearch } from './search';
@@ -756,61 +757,11 @@ export function TeamAlbumContent({ store, motionEnabled = true, photoUrl = album
         />
       )}
       {(editor?.type === 'delete-album' || editor?.type === 'delete-photo') && (
-        <Modal
-          title={
-            editor.type === 'delete-album'
-              ? 'Chuyển album vào Thùng rác?'
-              : 'Chuyển ảnh vào Thùng rác?'
-          }
-          locked={busy}
+        <AlbumTrashDialog
+          item={editor.type === 'delete-album' ? editor.album : editor.photo}
+          store={store}
           onClose={() => setEditor(null)}
-        >
-          <div className="album-form">
-            <p>
-              {editor.type === 'delete-album'
-                ? `Album “${editor.album.title}” và ảnh bên trong sẽ được ẩn khỏi bộ sưu tập.`
-                : 'Ảnh sẽ được ẩn khỏi album.'}{' '}
-              Bạn có thể khôi phục từ Thùng rác.
-            </p>
-            <div className="album-form-actions">
-              <button
-                className="btn btn-light"
-                disabled={busy}
-                onClick={() => setEditor(null)}
-              >
-                Giữ lại
-              </button>
-              <button
-                className="btn btn-dark"
-                disabled={disabled}
-                onClick={async () => {
-                  const isAlbum = editor.type === 'delete-album';
-                  const item = isAlbum ? editor.album : editor.photo;
-                  if (
-                    await store.write(
-                      () =>
-                        rpc(
-                          isAlbum
-                            ? 'set_team_album_deleted'
-                            : 'set_team_album_photo_deleted',
-                          {
-                            p_id: item.id,
-                            p_deleted: true,
-                            p_expected_version: item.version,
-                          },
-                        ),
-                      'Đã chuyển vào Thùng rác',
-                    )
-                  )
-                    setEditor(null);
-                }}
-              >
-                <Trash2 size={16} />{' '}
-                {busy ? 'Đang chuyển…' : 'Chuyển vào Thùng rác'}
-              </button>
-            </div>
-          </div>
-        </Modal>
+        />
       )}
       {upload && (
         <AlbumUploadDialog

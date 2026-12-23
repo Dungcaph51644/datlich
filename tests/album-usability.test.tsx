@@ -150,3 +150,50 @@ test('A reload warns about a selected upload queue and removing the last unsaved
   window.dispatchEvent(afterUnmount);
   assert.equal(afterUnmount.defaultPrevented, false);
 });
+
+test('schedule ears request thumbnails only, react to trash and keep a link to the full album', async () => {
+  const { RecentMoments } = await import('../src/RecentMoments');
+  let update = () => {};
+  let photos = snapshot.photos;
+  const api = {
+    configured: true,
+    load: async () => photos,
+    subscribe: (change: () => void) => {
+      update = change;
+      return () => {};
+    },
+  };
+  window.history.replaceState(null, '', '#schedule');
+  const { container } = render(<RecentMoments api={api} photoUrl={photoUrl} />);
+  const images = () => Array.from(container.querySelectorAll('img'), img => img.src);
+  await waitFor(() => assert.deepEqual(images(), [photoUrl('one.webp'), photoUrl('two.webp')]));
+  assert.equal(container.querySelectorAll('.moment-ear').length, 2);
+  photos = [photos[1]];
+  update();
+  await waitFor(() => assert.deepEqual(images(), [photoUrl('two.webp')]));
+  assert.equal(container.querySelectorAll('.moment-ear').length, 2);
+  photos = [];
+  update();
+  await waitFor(() => assert.deepEqual(images(), []));
+  assert.equal(container.querySelectorAll('.moment-ear:enabled').length, 2);
+  fireEvent.click(screen.getByText('Khoảnh khắc gần đây'));
+  assert.deepEqual(readRoute(), { page: 'album' });
+});
+
+test('schedule photo deletion requires confirmation and keeps server errors visible', async () => {
+  const { AlbumTrashDialog } = await import('../src/AlbumTrashDialog');
+  let written = 0;
+  let closed = 0;
+  const write = async () => { written++; return false; };
+  const close = () => { closed++; };
+  const view = render(<AlbumTrashDialog item={photo} store={store({write})} onClose={close} />);
+  assert.match(screen.getByText(/cả nhóm/).textContent!, /Kỷ niệm sân cầu/);
+  fireEvent.click(screen.getByText('Giữ lại'));
+  assert.equal(written, 0);
+  assert.equal(closed, 1);
+  await act(async () => { fireEvent.click(screen.getByText('Chuyển vào Thùng rác')); });
+  assert.equal(written, 1);
+  assert.equal(closed, 1);
+  view.rerender(<AlbumTrashDialog item={photo} store={store({write, saveState:'error', notice:'Đã có thay đổi'})} onClose={close} />);
+  assert.equal(screen.getByRole('alert').textContent, 'Đã có thay đổi');
+});

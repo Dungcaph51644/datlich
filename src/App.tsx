@@ -55,6 +55,7 @@ import {
 } from './types';
 import { needsReply, sessionAttendance } from './attendanceIndex';
 import { ClubNavigation } from './ClubNavigation';
+import { CourtDirections, courtDirections } from './CourtDirections';
 import { ScheduleSpotlight } from './ScheduleSpotlight';
 import { useScheduleTime } from './scheduleTime';
 import { ClubAnnouncements } from './ClubAnnouncements';
@@ -1105,16 +1106,7 @@ function SessionCard({
         <MapPin size={15} />
         <span>{s.address || 'Chưa cập nhật địa chỉ'}</span>
       </p>
-      {s.maps_url && (
-        <a
-          className="map-link"
-          href={s.maps_url}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Xem bản đồ <ArrowUpRight size={13} />
-        </a>
-      )}
+      <CourtDirections session={s} />
       <SessionResponsibility session={s} compact />
       <SessionShareActions session={s} club={club} />
       {s.note && <p className="session-note">{s.note}</p>}
@@ -1154,6 +1146,7 @@ function SessionShareActions({ session, club }: { session: CourtSession; club: C
   async function copy(kind: 'link' | 'message') {
     setCopying(true);
     try {
+      const directions = courtDirections(session);
       const text = kind === 'link' ? url : [
         '🏸 Cầu lông và những người bạn',
         formatDate(session.session_date) + ' · ' + shortTime(session.start_time) + '–' + shortTime(session.end_time),
@@ -1161,7 +1154,7 @@ function SessionShareActions({ session, club }: { session: CourtSession; club: C
         session.address,
         'Phụ trách: ' + (session.organizer_name || 'Chưa phân công') + ' · ' + BOOKING_LABELS[session.booking_status],
         'Đã đăng ký: ' + summary(session, club.roster, club.attendance).going + (session.max_players ? '/' + session.max_players : '') + ' người',
-        session.maps_url ? 'Bản đồ: ' + session.maps_url : '',
+        directions && '📍 Chỉ đường ' + directions,
         session.note,
         'Xem lịch và xác nhận tham gia: ' + url,
       ].filter(Boolean).join('\n');
@@ -1918,6 +1911,7 @@ function AttendancePanel({
           {shortTime(s.end_time)} (giờ Việt Nam)
         </p>
         <Badge status={s.booking_status} />
+        <CourtDirections session={s} />
         {s.deadline && (
           <p className="form-help">
             Hạn đăng ký:{' '}

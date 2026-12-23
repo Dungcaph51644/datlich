@@ -13,7 +13,32 @@
   --gutter: clamp(22px, 4vw, 64px);
 }
 html { scroll-padding-top: 86px; }
-body { background: linear-gradient(156deg,#e3ecff,transparent 560px), var(--paper); }
+body {
+  background: linear-gradient(156deg,#e3ecff,transparent 560px), var(--paper);
+  isolation: isolate;
+}
+/* Keep the sky behind the cards without stretching it down long schedules.
+   A small horizontal crop places the shuttles in the page gutters. */
+@media screen and (forced-colors: none) {
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: url('/images/club-sky-wide.webp') center 36% / 107% max(100%, 67vw) no-repeat;
+  }
+  @media (min-width: 1540px) {
+    body::before { background-size: 100% max(100%, 62.55vw); }
+  }
+  @media (orientation: portrait) {
+    body::before {
+      background-image: url('/images/club-sky-portrait.webp');
+      background-size: 105% max(100%, 227.5vw);
+      background-position: center;
+    }
+  }
+}
 main[data-page], .club-bar {
   width: 100%;
   max-width: 1440px;
@@ -25,13 +50,13 @@ main[data-page], .club-bar {
   min-height: 54px;
   justify-content: space-between;
   gap: 10px;
-  color: var(--muted);
+  color: #324968;
   font-size: 13px;
   font-weight: 500;
 }
 .club-status > span { gap: 8px; }
 .club-status time::first-letter { text-transform: uppercase; }
-.club-status .connection { font-size: 12px; padding: 0; background: none; border: 0; color: #44597c; }
+.club-status .connection { font-size: 12px; padding: 0; background: none; border: 0; color: #324968; }
 .club-status .offline { color: #a55231; }
 .btn, .heading-actions .btn { font-size: 13px; border-radius: 12px; font-weight: 700; }
 .btn.primary, .btn.btn-dark { background: var(--blue); color: white; border-color: transparent; box-shadow: 0 3px 0 #0b329b; }
@@ -65,7 +90,7 @@ main[data-page], .club-bar {
   align-items: center;
   align-self: stretch;
   min-height: clamp(390px, 32vw, 452px);
-  max-height: 530px;
+  max-height: 590px;
   padding: clamp(27px, 3.3vw, 49px);
   color: #fff;
 }

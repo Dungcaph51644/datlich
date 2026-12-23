@@ -235,3 +235,25 @@ test('guests can read but only admins can compose, invalid input and stale draft
     true,
   );
 });
+
+test('quick directions keep a trusted shared pin and encode a safe fallback for Vietnamese venues', async () => {
+  const { courtDirections, CourtDirections } = await import('../src/CourtDirections');
+  const place = {
+    venue: 'Sân cầu lông TN Coma5',
+    address: 'Đường 70, Xuân Phương & Hà Nội',
+    maps_url: 'https://maps.app.goo.gl/club',
+  };
+  const { container } = render(<CourtDirections session={place} />);
+  const link = screen.getByRole('link', { name: /Chỉ đường đến Sân/ }) as HTMLAnchorElement;
+  assert.equal(link.href, place.maps_url);
+  assert.equal(link.target, '_blank');
+  assert.ok(link.rel.includes('noreferrer'));
+  for (const maps_url of ['', 'javascript:bad()', 'https://maps.app.goo.gl.invalid/club', 'https://google.com@invalid.test/maps']) {
+    const url = new URL(courtDirections({ ...place, maps_url }));
+    assert.equal(url.origin + url.pathname, 'https://www.google.com/maps/dir/');
+    assert.equal(url.searchParams.get('destination'), [place.venue,place.address].join(', '));
+  }
+  assert.equal(courtDirections({ venue: '', address: '', maps_url: '' }), '');
+  assert.equal(container.querySelectorAll('a').length, 1);
+  assert.equal(new URL(courtDirections({ ...place, maps_url: '', address: '' })).searchParams.get('destination'), place.venue);
+});
