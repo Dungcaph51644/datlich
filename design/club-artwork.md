@@ -4,9 +4,9 @@ Bản giao diện này dùng xanh navy cho thanh điều hướng, xanh chanh ch
 
 Các ảnh bên dưới được tạo bằng công cụ image_gen tích hợp. Hình ảnh không chứa tên, ảnh hay dữ liệu đăng ký của nhóm.
 
-## Nền trời và đường cầu
+## Nền giao diện
 
-Dùng một cảnh trời xanh cho toàn trang, phía sau các thẻ. Trình duyệt tự chọn [ảnh ngang 1586 × 992](../public/images/club-sky-wide.webp) hoặc [ảnh dọc 852 × 1846](../public/images/club-sky-portrait.webp). Cả hai được tạo bằng image_gen tích hợp, sau đó nén WebP. Ảnh dọc dùng bản ngang gốc làm tham chiếu. Quy tắc hiển thị nằm ở đầu [club.css](../src/club.css).
+Trang dùng nền xanh nhạt chuyển sắc trong [club.css](../src/club.css). Hai bản thử nghiệm nền mây, [ảnh ngang](./club-sky-wide.webp) và [ảnh dọc](./club-sky-portrait.webp), được lưu tại thư mục thiết kế để tham khảo. Ảnh dọc dùng bản ngang gốc làm tham chiếu.
 
 ### Prompt ảnh ngang
 

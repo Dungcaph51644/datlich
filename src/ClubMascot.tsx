@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { ShuttleCharacter } from './ShuttleCharacter';
 import { MascotSmash } from './MascotSmash';
+import type { LaunchPoint } from './smashMotion';
 import {
   DEFAULT_MASCOT_PREFERENCES,
   MASCOT_PREFERENCES_KEY,
@@ -125,7 +126,10 @@ export function ClubMascot({
   const [settings, setSettings] = useState(false);
   const [editing, setEditing] = useState(false);
   const [idleTurn, setIdleTurn] = useState(-1);
-  const [smashRun, setSmashRun] = useState<'auto' | 'preview' | null>(null);
+  const [smashRun, setSmashRun] = useState<{
+    type: 'auto' | 'preview';
+    origin: LaunchPoint;
+  } | null>(null);
   const finishSmash = useCallback(() => setSmashRun(null), []);
   const [reduced, setReduced] = useState(
     () =>
@@ -143,6 +147,18 @@ export function ClubMascot({
   const autoTurns = useRef(0);
   const welcomed = useRef(false);
   const launcher = useRef<HTMLButtonElement>(null);
+  const startSmash = useCallback((type: 'auto' | 'preview') => {
+    const box = launcher.current?.getBoundingClientRect();
+    if (!box) return;
+    setSmashRun({
+      type,
+      origin: {
+        x: box.left + box.width / 2,
+        y: box.top + box.height * 0.7,
+        size: box.width,
+      },
+    });
+  }, []);
   const panel = useRef<HTMLDivElement>(null);
   const reminder = ready ? mascotReminder(data, memberId, now) : null;
   const latest = moment && ready ? momentMessage(moment, data, memberId) : null;
@@ -166,7 +182,7 @@ export function ClubMascot({
     !blocked &&
     !manual &&
     !lift &&
-    (smashRun === 'preview' || preferences.autoTalk) &&
+    (smashRun.type === 'preview' || preferences.autoTalk) &&
     (!displayed || isChatter(displayed))
   );
   useEffect(() => {
@@ -410,7 +426,7 @@ export function ClubMascot({
       setMessage((current) =>
         current && !current.key.startsWith('banter:') ? current : next,
       );
-      if (smash) setSmashRun('auto');
+      if (smash) startSmash('auto');
     }, delay);
     return () => clearTimeout(timer);
   }, [
@@ -425,6 +441,7 @@ export function ClubMascot({
     now,
     canAnimate,
     preferences.smash,
+    startSmash,
     lift,
     smashPlaying,
   ]);
@@ -615,7 +632,7 @@ export function ClubMascot({
                 <label>
                   <span>
                     Hiệu ứng đập cầu
-                    <small>Ra giữa màn hình, vung vợt và làm kính nứt</small>
+                    <small>Bật nhảy, đập cầu và làm nứt kính</small>
                   </span>
                   <input
                     type="checkbox"
@@ -630,7 +647,7 @@ export function ClubMascot({
                   disabled={!canAnimate || !preferences.smash}
                   onClick={() => {
                     close();
-                    setSmashRun('preview');
+                    startSmash('preview');
                   }}
                 >
                   <Sparkles size={15} /> Xem cú đập
@@ -710,7 +727,13 @@ export function ClubMascot({
           </button>
         </div>
       </aside>
-      {smashPlaying && <MascotSmash onComplete={finishSmash} />}
+      {smashPlaying && smashRun && (
+        <MascotSmash
+          origin={smashRun.origin}
+          automatic={smashRun.type === 'auto'}
+          onComplete={finishSmash}
+        />
+      )}
     </>
   );
 }

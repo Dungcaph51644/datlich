@@ -896,3 +896,63 @@ test('Reduced motion and individual effect settings prevent automatic fullscreen
     ui.unmount();
   }
 });
+
+test('The smash layers share a viewport and the racket, impact and wink appear in sequence', async () => {
+  const { createScene } = await import('../src/smashScene');
+  const { CONTACT, HOLD, IMPACT } = await import('../src/smashMotion');
+  render(
+    <ClubMascot
+      {...props}
+      ready={false}
+      preferences={{ ...prefs, smash: true, autoTalk: false }}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: /Mở lời nhắn/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tùy chỉnh linh vật' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Xem cú đập' }));
+  const overlay = document.querySelector<HTMLDivElement>('.mascot-smash')!;
+  const scene = createScene(overlay, { x: 24, y: 32, size: 40 });
+  const opacity = (part: string) =>
+    overlay.querySelector<SVGElement>(`[data-part="${part}"]`)!.style.opacity;
+  for (const [width, height] of [
+    [320, 560],
+    [844, 390],
+    [1280, 800],
+  ]) {
+    Object.defineProperties(overlay, {
+      clientWidth: { value: width, configurable: true },
+      clientHeight: { value: height, configurable: true },
+    });
+    scene.resize();
+    const [court, stage] = overlay.querySelectorAll('svg');
+    assert.equal(court.getAttribute('viewBox'), stage.getAttribute('viewBox'));
+    scene.draw(CONTACT);
+    assert.equal(opacity('projectile'), '1');
+    assert.equal(opacity('focus'), '1');
+    assert.equal(opacity('glass'), '0');
+    assert.doesNotMatch(overlay.innerHTML, /NaN|Infinity|undefined/);
+    const transform = (part: string) =>
+      overlay.querySelector(`[data-part="${part}"]`)!.getAttribute('transform');
+    const closeUp = transform('stage');
+    const wrist = transform('racket');
+    scene.draw(CONTACT + HOLD);
+    assert.notEqual(transform('stage'), closeUp);
+    assert.equal(transform('racket'), wrist);
+
+    // The cracks spread across the lens independently of camera recoil.
+    const front = overlay.querySelector('[data-part="crackFront"]')!;
+    scene.draw(IMPACT);
+    const initialRadius = Number(front.getAttribute('r'));
+    scene.draw(IMPACT + 100);
+    assert.ok(Number(front.getAttribute('r')) > initialRadius);
+    assert.equal(transform('glass'), null);
+    assert.equal(opacity('glass'), '1');
+    assert.equal(opacity('projectile'), '0');
+    assert.equal(opacity('burst'), '1');
+    assert.equal(opacity('shock'), '1');
+    scene.draw(3800);
+    assert.equal(opacity('glass'), '0');
+    assert.equal(opacity('grin'), '1');
+    assert.equal(opacity('bubble'), '1');
+  }
+});
