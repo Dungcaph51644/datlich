@@ -1,8 +1,16 @@
 # Hình ảnh cho giao diện cầu lông
 
-Bản giao diện này dùng xanh navy cho thanh điều hướng, xanh chanh cho mục đang chọn và xanh dương cho các nút chính. Trên điện thoại, người dùng đổi trang bằng cách vuốt dải mục ở đầu trang hoặc mở menu bằng nút góc trên bên phải.
+Giao diện thường dùng xanh navy cho thanh điều hướng, xanh chanh cho mục đang chọn và xanh dương cho các nút chính. Trên điện thoại, người dùng đổi trang bằng cách vuốt dải mục ở đầu trang hoặc mở menu bằng nút góc trên bên phải.
 
-Các ảnh bên dưới được tạo bằng công cụ image_gen tích hợp. Hình ảnh không chứa tên, ảnh hay dữ liệu đăng ký của nhóm.
+Các tranh bìa và ảnh nền bên dưới được tạo bằng công cụ image_gen tích hợp. Hình ảnh không chứa tên, ảnh hay dữ liệu đăng ký của nhóm.
+
+## Tết Đinh Mùi 2027
+
+Chủ đề Tết được bật mặc định và không tự tắt theo ngày. Ở cuối trang, chọn **Dùng giao diện thường** hoặc **Bật giao diện Tết 2027**. Trình duyệt ghi nhớ lựa chọn trong `club.tet-2027`.
+
+Hai tranh [dê con đón xuân](../public/images/chibi-tet-goat-1600.webp) và [mèo cam du xuân](../public/images/chibi-tet-cat-1600.webp) có bản WebP rộng 768 và 1600 px. Bìa đổi sau mỗi 6 giây khi hiện trên màn hình. Khi bật chế độ giảm chuyển động, người xem vẫn có thể tự chọn bìa.
+
+[Cành mai và đèn lồng](../public/images/tet-spring.svg), [họa tiết sóng](../public/images/tet-waves.svg) và [biểu tượng cầu lông](../public/images/tet-shuttle.svg) được vẽ bằng SVG. [Phong bao trên thanh menu](../src/Tet.tsx) mở một trong sáu lời chúc theo tên đang chọn. Thiệp được tạo ngay trên thiết bị.
 
 ## Nền giao diện
 

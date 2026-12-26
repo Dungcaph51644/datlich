@@ -15,6 +15,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
+import { LuckyEnvelope } from './Tet';
 import { MemberAvatar } from './MemberAvatar';
 import { Modal } from './Modal';
 import { MotionToggle } from './SportUI';
@@ -38,6 +39,7 @@ export function ClubNavigation({
   navigate,
   onChoose,
   onAccount,
+  tet,
   motion,
   onMotion,
 }: {
@@ -46,6 +48,7 @@ export function ClubNavigation({
   navigate: (page: AppPage) => void;
   onChoose: () => void;
   onAccount: () => void;
+  tet?: boolean;
   motion: boolean;
   onMotion: () => void;
 }) {
@@ -120,7 +123,12 @@ export function ClubNavigation({
               go('schedule');
             }}
           >
-            <img src="/shuttle.svg" width="42" height="42" alt="" />
+            <img
+              src={tet ? '/images/tet-shuttle.svg' : '/shuttle.svg'}
+              width="42"
+              height="42"
+              alt=""
+            />
             <span>
               Cầu lông<small>và những người bạn</small>
             </span>
@@ -129,6 +137,7 @@ export function ClubNavigation({
             {links()}
           </nav>
           <div className="club-controls">
+            {tet && <LuckyEnvelope name={club.me?.display_name} />}
             <MotionToggle enabled={motion} onToggle={onMotion} />
             <button
               className="icon-btn account-toggle"

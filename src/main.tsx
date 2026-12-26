@@ -14,6 +14,7 @@ import './club.css';
 import './clubNavigation.css';
 import './clubSections.css';
 import './scheduleHome.css';
+import './tet.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

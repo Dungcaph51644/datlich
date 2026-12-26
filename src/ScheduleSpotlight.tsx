@@ -26,6 +26,7 @@ export function ScheduleSpotlight({
   club,
   fixture,
   weekLabel,
+  tet,
   motionEnabled,
   busy,
   onChoose,
@@ -36,6 +37,7 @@ export function ScheduleSpotlight({
   club: Club;
   fixture?: FixtureTime;
   weekLabel: string;
+  tet: boolean;
   motionEnabled: boolean;
   busy: boolean;
   onChoose: () => void;
@@ -47,6 +49,8 @@ export function ScheduleSpotlight({
   return (
     <section className="spotlight" aria-label="Lên sân cùng những người bạn">
       <CourtCover
+        key={tet ? 'tet' : 'standard'}
+        tet={tet}
         weekLabel={!club.loading && !club.error ? weekLabel : undefined}
         motionEnabled={motionEnabled}
       />

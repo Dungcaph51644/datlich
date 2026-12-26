@@ -2,18 +2,22 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowDown, CalendarDays, Pause, Play } from 'lucide-react';
 import { scrollToClubSection } from './SportUI';
 
-const covers = [
+const standardCovers = [
   { image: 'smash', name: 'Mèo cam' },
   { image: 'bunny', name: 'Thỏ trắng' },
   { image: 'panda', name: 'Gấu trúc' },
   { image: 'duck', name: 'Vịt vàng' },
 ];
+const tetCovers = [
+  { image: 'tet-goat', name: 'Dê con đón xuân' },
+  { image: 'tet-cat', name: 'Mèo cam du xuân' },
+];
 const intervalMs = 6000;
 const pauseKey = 'club.cover.paused';
 
-function nextCover(index: number, failed: number[]) {
-  for (let offset = 1; offset < covers.length; offset++) {
-    const next = (index + offset) % covers.length;
+function nextCover(index: number, failed: number[], total: number) {
+  for (let offset = 1; offset < total; offset++) {
+    const next = (index + offset) % total;
     if (!failed.includes(next)) return next;
   }
   return null;
@@ -27,12 +31,15 @@ type Slides = {
 };
 
 export function CourtCover({
+  tet = false,
   weekLabel,
   motionEnabled,
 }: {
+  tet?: boolean;
   weekLabel?: string;
   motionEnabled: boolean;
 }) {
+  const covers = tet ? tetCovers : standardCovers;
   const cover = useRef<HTMLDivElement>(null);
   const [slides, setSlides] = useState<Slides>({
     current: null,
@@ -87,14 +94,14 @@ export function CourtCover({
         state.current === current && state.loading === null
           ? {
               ...state,
-              loading: nextCover(current, state.failed),
+              loading: nextCover(current, state.failed, covers.length),
               previous: null,
             }
           : state,
       );
     }, intervalMs);
     return () => window.clearTimeout(timer);
-  }, [canPlay, paused, visible, current, loading]);
+  }, [canPlay, paused, visible, current, loading, covers.length]);
 
   function togglePause() {
     if (!paused && current !== null)
@@ -124,7 +131,8 @@ export function CourtCover({
         current,
         previous: null,
         failed,
-        loading: current === null ? nextCover(index, failed) : null,
+        loading:
+          current === null ? nextCover(index, failed, covers.length) : null,
       };
     });
   }
@@ -159,10 +167,10 @@ export function CourtCover({
       })}
       <div className="court-copy">
         <span className="court-label">
-          <i /> Cầu lông và những người bạn
+          <i /> {tet ? 'Đinh Mùi 2027' : 'Cầu lông và những người bạn'}
         </span>
         <h1>
-          Hẹn nhau
+          {tet ? 'Khai xuân' : 'Hẹn nhau'}
           <br />
           <em>lên sân!</em>
         </h1>

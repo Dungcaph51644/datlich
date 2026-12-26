@@ -1,0 +1,362 @@
+/* Xuân Đinh Mùi. All colour changes are scoped so the standard theme
+   and members' own avatar, status and payment colours stay independent. */
+:root[data-tet] {
+  --ink: #422529;
+  --navy: #671326;
+  --forest: var(--navy);
+  --blue: #ac1931;
+  --lime: #ffda69;
+  --paper: #fff7eb;
+  --line: #efdccc;
+  --muted: #735153;
+  --readable-muted: #654546;
+  --card-shadow: 0 5px 24px #8931170d, 0 1px 3px #8a331412;
+  --silk: url('/images/tet-waves.svg');
+  --foil: linear-gradient(170deg, #fff0a5, #ffce52 84%);
+  --rose: #ffefe6;
+  --red: #871328;
+  color: var(--ink);
+  background: var(--paper);
+}
+[data-tet] body {
+  isolation: isolate;
+  background: radial-gradient(ellipse 80% 610px at 95% 40px, #ffe0c4, transparent),
+    linear-gradient(165deg, #ffeadb, transparent 670px), var(--paper);
+}
+.tet-decor {
+  pointer-events: none;
+  position: fixed;
+  overflow: hidden;
+  inset: 0;
+  z-index: -1;
+}
+.tet-decor::before, .tet-decor::after {
+  content: '';
+  position: absolute;
+  top: 76px;
+  width: clamp(53px, 50vw - 668px, 242px);
+  aspect-ratio: 260 / 228;
+  right: 0;
+  background: url('/images/tet-spring.svg') right top / contain no-repeat;
+}
+.tet-decor::before {
+  left: 0;
+  transform: scaleX(-1);
+}
+.tet-decor i {
+  position: absolute;
+  width: 13px;
+  height: 9px;
+  background: linear-gradient(45deg,#ff9c41,#ffdf71);
+  border-radius: 90% 12% 80% 20%;
+  opacity: .78;
+  top: 41%;
+  left: 1.3%;
+  --drift: 12px;
+  --delay: -3s;
+}
+.tet-decor i:nth-child(even) { background: linear-gradient(45deg,#ff7181,#ffccb6); --drift: -20px; }
+.tet-decor i:nth-child(2) { top: 68%; left: 2.6%; --delay: -7s; }
+.tet-decor i:nth-child(3) { top: 85%; left: .7%; --delay: -10s; }
+.tet-decor i:nth-child(4) { left: 97%; top: 34%; --delay: -1s; }
+.tet-decor i:nth-child(5) { left: 98%; top: 58%; --delay: -5s; }
+.tet-decor i:nth-child(6) { left: 95%; top: 78%; --delay: -9s; }
+
+/* Lacquer and gold along the navigation and footer. */
+[data-tet] :is(.club-header,.site-footer) {
+  background: var(--silk), linear-gradient(112deg, #741129, #a71a29 54%, #771327);
+}
+[data-tet] .club-header { box-shadow: inset 0 -2px #efb14d, 0 5px 18px #8e131b14; }
+[data-tet] .club-wordmark small,
+[data-tet] .club-links button:not([aria-current]),
+[data-tet] .club-controls .icon-btn:not([aria-pressed=true]),
+[data-tet] .site-footer :is(.site-footer-brand-copy small, .site-footer-intro p, .site-footer-motto,.site-footer-nav button) { color: #ffecd6; }
+[data-tet] :is(.club-links button[aria-current],.btn.btn-lime) {
+  color: #651120;
+  background: var(--foil);
+  box-shadow: inset 0 0 0 1px #ffed97, 0 2px 0 #bd6223;
+}
+[data-tet] .profile-switch .avatar { background: #ffe5ac; }
+[data-tet] .club-header .profile-switch { border-color: #ffdc995c; }
+[data-tet] .site-footer { border-top: 3px solid #e7ae48; }
+[data-tet] .site-footer-caption, [data-tet] .site-footer .site-footer-nav button:hover { color: var(--lime); }
+.site-footer .theme-switch {
+  padding: 8px 12px;
+  min-height: 40px;
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.site-footer .theme-switch:hover { color: var(--lime); }
+.site-footer-bottom { flex-wrap: wrap; }
+.tet-gift {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+}
+.tet-gift:hover { background: #ffffff1f; }
+[data-tet] .club-status, [data-tet] .club-status .connection:not(.offline) { color: #754039; }
+[data-tet] .club-status > span > svg { color: var(--blue); }
+[data-tet] .btn.primary, [data-tet] .btn.btn-dark {
+  color: white;
+  background: var(--blue);
+  box-shadow: 0 2px 0 #721525;
+}
+[data-tet] :is(.btn.primary,.btn.btn-dark):hover { background: var(--red); }
+[data-tet] .btn.btn-lime:hover { background: #ffeba3; }
+[data-tet] .btn.btn-soft, [data-tet] .club-menu-tools button, [data-tet] .club-menu button:not([aria-current]):hover {
+  background: var(--rose);
+  color: var(--red);
+}
+
+/* Leave the right half of the poster clear for the player. */
+[data-tet] .court-cover {
+  background: var(--silk), linear-gradient(145deg,#640310,#8e1614);
+  box-shadow: 0 6px 22px #93172b18;
+}
+[data-tet] .court-cover img {
+  height: min(100%, 81cqw);
+  object-fit: cover;
+  object-position: 69% 30%;
+  mask-image: linear-gradient(transparent, #000 6%);
+}
+[data-tet] .court-cover::before {
+  background: linear-gradient(90deg,#490117a1, #61051345 40%,transparent 62%);
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px #ffde8c7d;
+}
+[data-tet] .court-label {
+  display: flex;
+  color: #fff0ab;
+  gap: .65em;
+  letter-spacing: .14em;
+  font-size: clamp(10px, 2.1cqw, 16px);
+}
+[data-tet] .court-label i, [data-tet] .court-label::after {
+  content: '';
+  width: 1.8em;
+  height: 1px;
+  background: #ffd77a;
+}
+[data-tet] .court-copy h1 {
+  font-size: 7.15cqw;
+  line-height: 1.19;
+  text-shadow: 1px 3px 0 #73051e, 0 5px 20px #610426;
+  transform: skew(-6deg) rotate(-3deg);
+}
+[data-tet] .court-copy em { font-size: 1.17em; color: #ffdd70; }
+[data-tet] .court-copy em::after { background: #ffb334; }
+[data-tet] .court-copy p { color: #fff8eb; text-shadow: 0 1px 3px #541025; }
+[data-tet] .cover-controls .cover-play { background: #641229b0; }
+[data-tet] .next-fixture { box-shadow: var(--card-shadow), 0 0 0 1px #f4d5b8; }
+[data-tet] .next-fixture .fixture-title {
+  background: var(--silk), linear-gradient(115deg,#9a1326, #d8322d 77%, #ef6039);
+}
+[data-tet] .fixture-title::before { content: none; }
+[data-tet] .moment-album { color: #fff3e5; }
+[data-tet] .moment-face::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  right: 7%;
+  width: 18px;
+  height: 18px;
+  background: url('/images/tet-spring.svg') 86% 9% / 520% auto no-repeat;
+  border-radius: 50%;
+}
+[data-tet] .fixture-time time, [data-tet] .week-section .days-grid .day.is-today:not(.selected) {
+  background: var(--foil);
+  border-color: #f5bc51;
+}
+[data-tet] .fixture-place svg, [data-tet] .fixture-countdown { color: var(--blue); }
+[data-tet] .fixture-capacity > div { background: #fae4d9; }
+[data-tet] .fixture-capacity i { background: linear-gradient(90deg,#ab142d,#ee5931); }
+[data-tet] #next-registration { border-color: var(--line); }
+[data-tet] .quick-registration .quick-status-buttons button:not(.selected) { background: #fff9f4; color: var(--muted); }
+[data-tet] .monthly-recap { background: linear-gradient(110deg,#ffead2,white 48%); }
+[data-tet] .monthly-recap:hover { border-color: #cb833d; }
+[data-tet] .week-section .days-grid .day:not(.selected,.is-today) { background: #fff8f1; }
+[data-tet] .day small.has-session { color: var(--blue); }
+[data-tet] .week-section .days-grid .day.selected small { color: #fff3b4; }
+[data-tet] .week-section .session-card:not(.cancelled) .session-top,
+[data-tet] .week-section .personal-session-filters button:not([aria-pressed=true]) { background: #fff4e8; }
+[data-tet] .week-section .bulk-registration { background: #fffbf3; }
+[data-tet] .week-section .bulk-registration summary { color: var(--red); }
+[data-tet] .fixture-countdown:not(.started) > span:not(.deadline-warning),
+[data-tet] .court-directions,
+[data-tet] main .section-heading .count-chip,
+[data-tet] .week-section .section-heading h2 svg,
+[data-tet] .modal .modal-heading button {
+  background: var(--rose);
+  color: var(--red);
+  border-color: var(--line);
+}
+[data-tet] .court-directions:hover { background: #ffddc4; }
+
+/* Keep the original section illustrations and layer blossom branches around them. */
+[data-tet] :is([data-page],[data-destination]) {
+  --tint: #ffead9;
+  --accent: #a41a30;
+  --sun: #ffd589;
+}
+[data-tet] main :is(.management > .section-heading,.activity-page-heading,.team-album-page .album-heading) {
+  background: url('/images/tet-spring.svg') right top / calc(var(--inset) + var(--art) * .57) auto no-repeat,
+    var(--silk), linear-gradient(105deg, #ffefda 0%,#fff8e9 44%,#ffdcb0);
+  box-shadow: inset 0 0 0 1px #ebc598;
+}
+[data-tet] main :is(.management > .section-heading,.activity-page-heading,.team-album-page .album-heading) p {
+  color: var(--muted);
+}
+[data-tet] main :is(.management > .section-heading,.activity-page-heading,.team-album-page .album-heading)::before {
+  background: linear-gradient(150deg,#ffd763,#fc7046);
+  box-shadow: 0 0 0 8px #ffedc899, 0 0 0 9px #f8ad5d;
+}
+[data-tet] main :is(.directory-switch,.booking-tabs,.team-album-page .album-tabs,.member-toolbar .search,
+.booking-week-summary:not(.current)) { background: #fff0e1; border-color: var(--line); }
+[data-tet] main .member-card::after { border-color: #ffeeda; }
+[data-tet] main .member-info .honors-collection-link { background: var(--rose); }
+[data-tet] .modal .modal-heading { background: linear-gradient(110deg,#fff0dc,#fffaf6); }
+[data-tet] .modal :is(.field input,.field select,.field textarea):focus { border-color: var(--blue); box-shadow: 0 0 0 3px #ac19311c; }
+[data-tet] .modal .picker-list button:is(:hover,.picked) { background: #fff3de; border-color: #e7b674; }
+[data-tet] :is(.login-art,.album-footer) > img { content: url('/images/tet-shuttle.svg'); }
+[data-tet] .mascot-name, [data-tet] .mascot-bubble {
+  background: #fff9ed;
+  color: var(--red);
+  border-color: #f1ce95;
+}
+[data-tet] .mascot-name svg { color: #d88416; }
+
+[data-tet] main :is(.btn.btn-soft,.btn.btn-soft:hover:not(:disabled)),
+[data-tet] .week-section .session-card .session-share-actions .btn {
+  background: #fff6eb;
+  border-color: #eac7a5;
+  color: var(--red);
+}
+[data-tet] .week-section .session-card .session-responsibility,
+[data-tet] .week-section .club-events,
+[data-tet] .modal .modal-body :is(.session-responsibility,.quick-registration) {
+  background: #fff8ef;
+  border-color: var(--line);
+}
+[data-tet] .session-card .session-time > svg,
+[data-tet] .week-section .team-summary summary strong { color: var(--blue); }
+[data-tet] .session-card .session-time strong span { color: #b47865; }
+[data-tet] main .session-card .session-responsibility small {
+  background: #ffe6c9;
+  border-color: var(--line);
+  color: #743710;
+}
+[data-tet] main .personal-stats .stats-score {
+  background: var(--silk), linear-gradient(130deg, var(--red), #c93727);
+}
+[data-tet] .stats-ring::before { background: var(--red); }
+[data-tet] .stats-score .stats-note, [data-tet] .stats-ring span { color: #ffeddb; }
+[data-tet] .stats-bars button:not([aria-pressed=true]) span { background: #f6c49a; }
+[data-tet] :is(.stats-month button:hover:enabled,.stats-bars button:hover) { background: var(--rose); }
+[data-tet] .modal .modal-heading button:hover { background: #ffd7b7; }
+
+/* A greeting is only opened by the envelope button. */
+.modal[open]:has(.tet-card) {
+  max-width: min(425px, calc(100vw - 24px));
+  background: var(--silk), linear-gradient(145deg,#bb1728,#7e0d25);
+  border: 1px solid #ffcf61;
+  color: white;
+}
+[data-tet] .modal:has(.tet-card) .modal-heading { background: #901025; border: 0; }
+[data-tet] .modal:has(.tet-card) .modal-heading h2 { color: white; font-size: 18px; }
+.modal:has(.tet-card) .modal-body { padding: 20px; }
+.tet-card { text-align: center; }
+.tet-card .tet-wish {
+  background: url('/images/tet-spring.svg') right top / 85px auto no-repeat, linear-gradient(#fffbef,#ffe9c7);
+  color: #622124;
+  padding: 38px 26px 32px;
+  border-radius: 15px;
+  box-shadow: 0 5px 0 #df8b33, 0 14px 25px #59081b38;
+  outline: 1px solid #d3a25d;
+  outline-offset: -7px;
+  overflow-wrap: anywhere;
+}
+.tet-wish span { font-weight: 800; text-transform: uppercase; letter-spacing: .13em; font-size: 11px; }
+.tet-wish h3 { margin: 20px 0; color: #a41228; font-size: clamp(24px,6.6vw,30px); line-height: 1.25; font-weight: 900; text-wrap: balance; }
+.tet-wish strong { font-size: 15px; }
+.tet-card .tet-wish p { color: #60282a; line-height: 1.7; font-size: 15px; margin: 9px 0 0; text-wrap: pretty; }
+.tet-card .btn { margin-top: 26px; min-height: 44px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-motion=full]:not([data-paused=true]) .tet-decor i {
+    top: 0;
+    animation: tet-drift 12s linear var(--delay) infinite;
+  }
+  [data-motion=full] .tet-wish { animation: tet-unfold .38s ease-out; }
+  [data-motion=full] .tet-gift:hover svg { transform: rotate(9deg); }
+}
+@keyframes tet-drift {
+  0% { transform: translate(0,-2vh) rotate(0); }
+  45% { transform: translate(var(--drift),45vh) rotate(155deg); }
+  100% { transform: translate(0,102vh) rotate(385deg); }
+}
+@keyframes tet-unfold {
+  from { opacity: .3; transform: translateY(15px) scale(.95); }
+}
+@media (min-width: 1161px) and (max-width: 1260px) {
+  [data-tet] .club-links button { padding-inline: 6px; font-size: 12px; }
+  [data-tet] .club-controls { gap: 0; }
+}
+@media (max-width: 1160px) {
+  .tet-decor::before, .tet-decor::after { top: 109px; width: 4vw; }
+}
+@media (max-width: 1024px) {
+  [data-tet] .court-cover { min-height: clamp(330px,47vw,445px); }
+  [data-tet] .court-cover img {
+    height: 100%;
+    width: auto;
+    max-width: none;
+    mask-image: linear-gradient(90deg, transparent, #000 28%);
+  }
+  [data-tet] .court-copy h1 { font-size: 6.7cqw; }
+}
+@media (max-width: 700px) {
+  .tet-decor::before,.tet-decor::after { display: none; }
+  [data-tet] main :is(.management > .section-heading,.activity-page-heading,.team-album-page .album-heading) {
+    --inset: 7vw;
+    --art: clamp(82px, 23vw, 125px);
+  }
+  .tet-decor i { width: 8px; height: 6px; }
+  [data-tet] .court-cover { padding: 13px clamp(15px,4.8vw,30px); min-height: clamp(188px,56vw,350px); }
+  [data-tet] .court-cover img { max-width: 100%; object-position: 57% center; }
+  [data-tet] .court-label { font-size: clamp(9px,2.8cqw,13px); }
+  [data-tet] .court-copy h1 { font-size: 7.45cqw; margin: 8px 0 12px; }
+  [data-tet] .court-copy p { order: initial; font-size: clamp(10px,3.1cqw,13px); }
+  [data-tet] .court-copy .btn { margin-top: 9px; padding-inline: 13px; }
+  [data-tet] .cover-controls { margin-top: 5px; }
+  [data-tet] .cover-controls button { width: 31px; }
+  [data-tet] .cover-controls .cover-play { width: 29px; }
+  .tet-gift { margin-right: 4px; }
+  .site-footer-bottom { gap: 7px; }
+  .site-footer .theme-switch { font-size: 11px; padding-inline: 4px; }
+  .site-footer-motto { width: 100%; }
+}
+@media (max-width: 424px) {
+  .tet-gift { width: 36px; }
+  .tet-gift svg { width: 31px; }
+  [data-tet] .profile-switch > span:not(.avatar) { max-width: clamp(52px,calc(100vw - 325px),84px); }
+  [data-tet] .profile-switch:not(:has(.avatar)) > span { max-width: none; }
+}
+@media (max-width: 365px) {
+  [data-tet] .profile-switch:has(.avatar) > span:not(.avatar) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+  [data-tet] .profile-switch:not(:has(.avatar)) > svg:first-child { display: none; }
+  [data-tet] .profile-switch { padding-inline: 6px; gap: 3px; }
+  [data-tet] .club-controls .menu-toggle { width: 36px; }
+  [data-tet] .court-copy .btn { font-size: 11px; padding-inline: 10px; }
+  [data-tet] .court-cover { padding-inline: 14px; }
+}

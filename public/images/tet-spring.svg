@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 228" fill="none">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2=".35" y2="1">
+      <stop stop-color="#fff4a9"/><stop offset=".55" stop-color="#ffc937"/><stop offset="1" stop-color="#ff8d16"/>
+    </linearGradient>
+    <radialGradient id="silk" cx=".35" cy=".3" r=".75">
+      <stop stop-color="#ff7841"/><stop offset=".54" stop-color="#e43021"/><stop offset="1" stop-color="#9c1026"/>
+    </radialGradient>
+    <path id="petal" d="M0 2C-15-4-13-22-1-18C12-22 14-3 0 2" fill="url(#gold)" stroke="#ffa734" stroke-width=".55"/>
+    <g id="mai">
+      <use href="#petal"/><use href="#petal" transform="rotate(72)"/>
+      <use href="#petal" transform="rotate(144)"/><use href="#petal" transform="rotate(216)"/>
+      <use href="#petal" transform="rotate(288)"/>
+      <path d="M-5-4L5 4M-6 3L6-3M-1 6L1-7" stroke="#cf541c" stroke-width="2" stroke-linecap="round"/>
+      <circle r="4" fill="#fc7720"/><circle r="2" fill="#ffed87"/>
+    </g>
+    <g id="lantern">
+      <path d="M0-65V75" stroke="#cb751d" stroke-width="2.4"/>
+      <path d="M0 44L-6 76L0 74L6 76Z" fill="#eb3e25"/>
+      <circle cy="42" r="4" fill="url(#gold)"/>
+      <rect x="-15" y="-33" width="30" height="66" rx="4" fill="url(#gold)"/>
+      <ellipse rx="35" ry="29" fill="url(#silk)" stroke="#fcb83a" stroke-width="1.7"/>
+      <g stroke="#ffcf6e" stroke-width="1.2" opacity=".9">
+        <ellipse rx="23" ry="29"/><ellipse rx="9" ry="29"/>
+        <path d="M-19 24H19M-19-24H19"/>
+      </g>
+      <use href="#mai" transform="scale(.62)"/>
+    </g>
+    <path id="spark" d="M0-9L2-2L8 0L2 2L0 9L-2 2L-8 0L-2-2Z" fill="#fbb533"/>
+  </defs>
+  <use href="#lantern" transform="translate(209 109) scale(1.23)"/>
+  <use href="#lantern" transform="translate(139 73) scale(.69)"/>
+  <g stroke="#8a3b24" stroke-linecap="round">
+    <path d="M271 48Q220 50 169 24T78 16" stroke-width="7"/>
+    <path d="M263 51Q220 44 198 4M148 17Q93 32 65 56M217 43Q191 42 176 60M114 13L62 6" stroke-width="3"/>
+  </g>
+  <path d="M210 31Q188 20 181 0Q204 4 210 31M218 32Q211 11 240 4Q238 23 218 32M110 24Q84 26 72 45Q98 43 110 24M247 44Q231 65 252 83Q261 58 247 44" fill="#53914e"/>
+  <use href="#mai" transform="translate(182 26) rotate(20) scale(.8)"/>
+  <use href="#mai" transform="translate(150 18) rotate(-17) scale(1.14)"/>
+  <use href="#mai" transform="translate(214 30) rotate(-48) scale(1.32)"/>
+  <use href="#mai" transform="translate(234 48) rotate(-15) scale(.91)"/>
+  <use href="#mai" transform="translate(80 46) rotate(16) scale(.67)"/>
+  <use href="#mai" transform="translate(114 16) scale(.74)"/>
+  <use href="#mai" transform="translate(67 8) scale(.45)"/>
+  <use href="#spark" x="97" y="78"/><use href="#spark" x="159" y="137"/>
+  <use href="#spark" x="251" y="174"/>
+  <path d="M64 76Q45 73 49 90Q60 93 64 76M140 163Q124 178 139 183Q150 182 140 163M100 112Q86 110 91 122Q98 126 100 112" fill="url(#gold)"/>
+</svg>

@@ -116,3 +116,45 @@ test('failed initial cover falls back even with motion disabled', () => {
   fireEvent.load(image('duck')!);
   assert.equal(current(), 'duck');
 });
+
+test('Tết starts with the goat and rotates only festive artwork, including in reduced motion', async () => {
+  const view = render(<CourtCover tet motionEnabled weekLabel="Tuần này" />);
+  assert.equal(current(), 'tet-goat');
+  assert.equal(document.images.length, 1);
+  fireEvent.load(image('tet-goat')!);
+  await tick(6000);
+  fireEvent.load(image('tet-cat')!);
+  assert.equal(current(), 'tet-cat');
+  view.rerender(<CourtCover tet motionEnabled={false} weekLabel="Tuần này" />);
+  await tick(6000);
+  assert.equal(current(), 'tet-cat');
+  assert.equal(screen.queryByRole('button', { name: /Tạm dừng/ }), null);
+  fireEvent.click(screen.getByRole('button', { name: /Dê con/ }));
+  fireEvent.load(image('tet-goat')!);
+  assert.equal(current(), 'tet-goat');
+  assert.ok(screen.getByRole('button', { name: 'Xem lịch tuần' }));
+});
+
+test('the theme preference survives reload and restores normal artwork and browser chrome', async () => {
+  const { useTetTheme } = await import('../src/Tet');
+  const { renderHook } = await import('@testing-library/react');
+  const root = document.documentElement;
+  const bar = document.createElement('meta');
+  bar.name = 'theme-color';
+  bar.content = '#091c43';
+  document.head.append(bar);
+  const first = renderHook(useTetTheme);
+  assert.equal(root.dataset.tet, '2027');
+  assert.notEqual(bar.content, '#091c43');
+  act(() => first.result.current[1]());
+  assert.equal(root.dataset.tet, undefined);
+  assert.equal(bar.content, '#091c43');
+  first.unmount();
+  const next = renderHook(useTetTheme);
+  assert.equal(next.result.current[0], false);
+  act(() => next.result.current[1]());
+  assert.equal(root.dataset.tet, '2027');
+  next.unmount();
+  assert.equal(root.dataset.tet, undefined);
+  bar.remove();
+});

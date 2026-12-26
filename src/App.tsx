@@ -54,6 +54,7 @@ import {
   type Member,
 } from './types';
 import { needsReply, sessionAttendance } from './attendanceIndex';
+import { SpringDecor, useTetTheme } from './Tet';
 import { ClubNavigation } from './ClubNavigation';
 import { CourtDirections, courtDirections } from './CourtDirections';
 import { ScheduleSpotlight } from './ScheduleSpotlight';
@@ -138,6 +139,7 @@ export default function App() {
   const setDay = (value: string | null) => navigateRoute({ page: 'schedule', day: value ?? undefined });
   const [sessionFilter, setSessionFilter] = useState<'all' | 'pending' | 'going'>('all');
   useEffect(() => setSessionFilter('all'), [club.memberId]);
+  const [tet, toggleTet] = useTetTheme();
   const [motionEnabled, setMotionEnabled] = useMotionPreference();
   const [mascotPreferences, updateMascotPreferences] = useMascotPreferences();
   const [mascotWelcomed, setMascotWelcomed] = useState(false);
@@ -226,7 +228,9 @@ export default function App() {
   return (
     <MemberStyleProvider hub={club.memberHub ?? null}>
       <div className="scroll-progress" aria-hidden="true" />
+      {tet && <SpringDecor />}
       <ClubNavigation
+        tet={tet}
         club={club}
         page={page}
         motion={motionEnabled}
@@ -322,6 +326,7 @@ export default function App() {
               busy={busy}
             />
             <ScheduleSpotlight
+              tet={tet}
               motionEnabled={motionEnabled}
               club={club}
               fixture={schedule.fixture}
@@ -744,14 +749,14 @@ export default function App() {
                   navigatePage('schedule');
                 }}
               >
-                <img src="/shuttle.svg" alt="" />
+                <img src={tet ? '/images/tet-shuttle.svg' : '/shuttle.svg'} alt="" />
                 <span className="site-footer-brand-copy">
                   <strong>Cầu lông</strong>
                   <small>và những người bạn</small>
                 </span>
               </a>
               <p>
-                Hẹn nhau trên sân, giữ nhịp vui cùng những người bạn.
+                {tet ? 'Chúc cả hội năm mới khỏe vui, đủ đôi mỗi buổi, đủ mặt mỗi lần hẹn!' : 'Hẹn nhau trên sân, giữ nhịp vui cùng những người bạn.'}
               </p>
               <span className="site-footer-caption">
                 CHUNG ĐAM MÊ <i /> BỀN TÌNH BẠN
@@ -778,8 +783,11 @@ export default function App() {
           </div>
           <div className="site-footer-bottom">
             <span className="site-footer-motto">
-              Hẹn gặp bạn trên sân <span className="footer-dot">●</span>
+              {tet ? 'Xuân Đinh Mùi 2027' : 'Hẹn gặp bạn trên sân'} <span className="footer-dot">●</span>
             </span>
+            <button type="button" className="theme-switch" aria-pressed={tet} onClick={toggleTet}>
+              {tet ? 'Dùng giao diện thường' : 'Bật giao diện Tết 2027'}
+            </button>
             <button
               type="button"
               className="mascot-footer-toggle"
@@ -788,7 +796,7 @@ export default function App() {
                 updateMascotPreferences({ hidden: !mascotPreferences.hidden })
               }
             >
-              <img src="/shuttle.svg" alt="" width={14} height={14} />
+              <img src={tet ? '/images/tet-shuttle.svg' : '/shuttle.svg'} alt="" width={14} height={14} />
               <span>
                 {mascotPreferences.hidden
                   ? 'Hiện linh vật Cầu Cầu'

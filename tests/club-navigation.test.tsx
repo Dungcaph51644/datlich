@@ -96,3 +96,18 @@ test('the header menu opens every section, closes on selection and offers motion
   assert.equal(screen.queryByRole('dialog'), null);
   assert.equal(toggle.getAttribute('aria-expanded'), 'false');
 });
+
+test('the festive envelope opens a personal wish on request, cycles and closes', async () => {
+  const { LuckyEnvelope } = await import('../src/Tet');
+  render(<LuckyEnvelope name="Lan" />);
+  assert.equal(screen.queryByRole('dialog'), null);
+  fireEvent.click(screen.getByRole('button', { name: 'Mở lì xì đầu xuân' }));
+  const card = within(screen.getByRole('dialog', { name: 'Lì xì đầu xuân' }));
+  assert.ok(card.getByText('Gửi Lan,'));
+  const title = () => card.getByRole('heading', { level: 3 }).textContent;
+  const initial = title();
+  fireEvent.click(card.getByRole('button', { name: 'Mở lời chúc khác' }));
+  assert.notEqual(title(), initial);
+  fireEvent.click(card.getByRole('button', { name: 'Đóng cửa sổ' }));
+  assert.equal(screen.queryByRole('dialog'), null);
+});
