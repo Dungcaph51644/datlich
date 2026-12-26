@@ -273,3 +273,175 @@ export function flightTransform(pose: AlbumFlightPose): string {
 export function photoTransform(pose: AlbumFlightPose): string {
   return `translate(-50%, -50%) rotateX(${cssNumber(pose.rotateX)}deg) rotateY(${cssNumber(pose.rotateY)}deg) rotateZ(${cssNumber(pose.rotateZ)}deg) scale(${cssNumber(pose.scale)})`;
 }
+
+/** Positions relative to the middle of the stage, plus a slight tilt in degrees. */
+type Anchor = readonly [x: number, y: number, bank: number];
+const wide: Anchor[] = [
+  [0.24, 0.278, 8],
+  [0.389, 0.164, 13],
+  [0.386, -0.22, -7],
+  [0.24, -0.18, 7],
+  [-0.245, -0.264, 7],
+  [-0.389, -0.163, -12],
+  [-0.39, 0.21, 10],
+  [-0.236, 0.22, -9],
+];
+const tall: Anchor[] = [
+  [0.397, 0.01, 12],
+  [0.298, -0.3, 10],
+  [0.023, -0.356, -4],
+  [-0.276, -0.29, -11],
+  [-0.396, -0.01, -9],
+  [-0.29, 0.303, 8],
+  [-0.009, 0.355, -5],
+  [0.284, 0.29, 11],
+];
+// For small collections, spread the photographs over both halves first.
+const paths = [
+  [],
+  [],
+  [1],
+  [1, 5],
+  [0, 2, 5],
+  [0, 2, 4, 6],
+  [0, 2, 3, 4, 6],
+  [0, 2, 3, 4, 5, 6],
+  [0, 2, 3, 4, 5, 6, 7],
+  [0, 1, 2, 3, 4, 5, 6, 7],
+];
+const verticalPaths = [
+  [],
+  [],
+  [1],
+  [2, 6],
+  [1, 3, 6],
+  [1, 3, 5, 7],
+  [1, 2, 3, 5, 7],
+  [1, 2, 3, 5, 6, 7],
+  [0, 1, 2, 3, 5, 6, 7],
+  [0, 1, 2, 3, 4, 5, 6, 7],
+];
+
+export function printLayout(
+  bounds: AlbumFlightBounds,
+  index: number,
+  count: number,
+  ratio: number,
+) {
+  const { width, height } = bounds;
+  const portrait = width < 1.3 * height;
+  const featured = index === 0;
+  const pair = count === 2;
+  const few = count < 4;
+  const lane = (portrait ? verticalPaths : paths)[count][index - 1];
+  const anchor: Anchor = featured
+    ? [
+        pair ? (portrait ? -0.05 : -0.105) : 0,
+        pair && portrait ? -0.095 : 0,
+        -2,
+      ]
+    : pair
+      ? portrait
+        ? [0.16, 0.265, 11]
+        : [0.246, 0.06, 10]
+      : !portrait && count === 3
+        ? index === 1
+          ? [0.34, -0.08, 10]
+          : [-0.34, 0.08, -10]
+        : (portrait ? tall : wide)[lane];
+
+  // Size the actual frame once, then move it through depth using transforms.
+  // Leave the same space for the paper border and the caption on every print.
+  const aspect = Math.max(0.65, Math.min(1.95, ratio || 1));
+  const maxW = width * (portrait ? (few ? 0.77 : 0.62) : few ? 0.45 : 0.338);
+  const maxH = height * (portrait ? (count === 1 ? 0.78 : 0.45) : 0.735);
+  const border = width < 600 ? 10 : 16;
+  const caption = width < 600 ? 30 : 40;
+  const size = Math.max(
+    1,
+    Math.min(maxW - border, (maxH - caption - border) * aspect),
+  );
+  const w = size + border;
+  const h = size / aspect + border + caption;
+  const flank = portrait && (lane === 0 || lane === 4);
+  const satelliteW = portrait
+    ? flank
+      ? 0.17
+      : 0.235
+    : count < 6
+      ? 0.19
+      : 0.133;
+  const satelliteH = portrait ? 0.213 : count < 6 ? 0.42 : 0.32;
+  const scale = featured
+    ? 1
+    : pair
+      ? 0.7
+      : Math.min(0.78, (width * satelliteW) / w, (height * satelliteH) / h);
+  return { anchor, width: w, height: h, scale, featured };
+}
+
+export function samplePrint(
+  profile: AlbumFlightProfile,
+  layout: ReturnType<typeof printLayout>,
+  seconds: number,
+  bounds: AlbumFlightBounds,
+  light: boolean,
+  entrance: number,
+): AlbumFlightPose {
+  const {
+    anchor: [x, y, bank],
+    scale,
+    featured,
+  } = layout;
+  // Use the free-flight curves as subtle drift around each anchor. Keep the
+  // image facing the viewer even when its original spin passes 90 degrees.
+  const drift = sampleAlbumFlight(
+    profile,
+    seconds,
+    { width: 1, height: 1 },
+    light,
+  );
+  const amplitude = featured ? 0.055 : 0.105;
+  const approach = Math.pow(1 - entrance, 3);
+  const z =
+    (featured ? 84 : -32) +
+    drift.z * (featured ? 0.026 : 0.092) -
+    approach * 200;
+  const radians = Math.PI / 180;
+  return {
+    x:
+      (x + (drift.x - profile.motion.x * (light ? 0.64 : 1)) * amplitude) *
+      bounds.width,
+    y:
+      (y +
+        (drift.y - profile.motion.y * (light ? 0.72 : 1)) * amplitude +
+        0.075 * approach) *
+      bounds.height,
+    z,
+    rotateX: Math.sin(drift.rotateX * radians) * (featured ? 2 : 9),
+    rotateY: Math.sin(drift.rotateY * radians) * (featured ? 3 : 11),
+    rotateZ:
+      bank +
+      (drift.rotateZ - profile.motion.tilt) * (featured ? 0.15 : 0.43) +
+      bank * approach,
+    scale: scale * (featured ? 0.93 : 1) * (1 - approach * 0.18),
+  };
+}
+
+export function blendPrint(
+  from: AlbumFlightPose,
+  to: AlbumFlightPose,
+  progress: number,
+): AlbumFlightPose {
+  const eased = progress * progress * (3 - 2 * progress);
+  const mix = (a: number, b: number) => a + (b - a) * eased;
+  return {
+    x: mix(from.x, to.x),
+    y: mix(from.y, to.y),
+    z: mix(from.z, to.z),
+    rotateX: mix(from.rotateX, to.rotateX),
+    rotateY: mix(from.rotateY, to.rotateY),
+    rotateZ: mix(from.rotateZ, to.rotateZ),
+    scale: mix(from.scale, to.scale),
+  };
+}

@@ -16,6 +16,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { LuckyEnvelope } from './Tet';
+import { ClubBrand } from './ClubBrand';
 import { MemberAvatar } from './MemberAvatar';
 import { Modal } from './Modal';
 import { MotionToggle } from './SportUI';
@@ -115,24 +116,7 @@ export function ClubNavigation({
     <>
       <header className="club-header">
         <div className="club-bar">
-          <a
-            href="#schedule"
-            className="club-wordmark"
-            onClick={(e) => {
-              e.preventDefault();
-              go('schedule');
-            }}
-          >
-            <img
-              src={tet ? '/images/tet-shuttle.svg' : '/shuttle.svg'}
-              width="42"
-              height="42"
-              alt=""
-            />
-            <span>
-              Cầu lông<small>và những người bạn</small>
-            </span>
-          </a>
+          <ClubBrand tet={tet} onHome={() => go('schedule')} />
           <nav ref={tabs} className="club-links" aria-label="Điều hướng chính">
             {links()}
           </nav>

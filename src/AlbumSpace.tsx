@@ -5,7 +5,6 @@ import React, {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
@@ -16,17 +15,24 @@ import {
   Pause,
   Play,
   Plus,
-  Move,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  MoveHorizontal,
+  Sparkles,
 } from 'lucide-react';
 import type { AlbumPhoto } from './albumTypes';
+import { brandName } from './ClubBrand';
 import { albumPhotoUrl } from './albumMedia';
 import {
   createAlbumFlight,
-  sampleAlbumFlight,
+  blendPrint,
+  printLayout,
+  samplePrint,
   sampleAlbumWorld,
   flightTransform,
   photoTransform,
-  type AlbumFlightProfile,
+  type AlbumFlightPose,
 } from './albumFlight';
 
 type DeviceNavigator = Navigator & {
@@ -45,7 +51,13 @@ function lightDevice() {
 const MIN_ZOOM = 0.65;
 const MAX_ZOOM = 2.2;
 const RAD_TO_DEG = 180 / Math.PI;
-type FlightNodes = { slot?: HTMLDivElement; photo?: HTMLButtonElement };
+type FlightNodes = {
+  slot?: HTMLDivElement;
+  photo?: HTMLButtonElement;
+  layout?: ReturnType<typeof printLayout>;
+  pose?: AlbumFlightPose;
+  from?: AlbumFlightPose;
+};
 type Drag = {
   pointerId: number;
   startX: number;
@@ -61,7 +73,7 @@ type Drag = {
 };
 type Pinch = { ids: [number, number]; distance: number; zoom: number };
 
-/** The original universe's paths, camera drag, momentum and zoom, using shared album data. */
+/** Fly the featured print and its neighbours through a single 3D scene. */
 export function AlbumSpace({
   photos,
   enabled,
@@ -88,8 +100,13 @@ export function AlbumSpace({
   const skipEntrance = useRef(!enabled || reduced);
   const [expanded, setExpanded] = useState(false);
   const [zoomPercent, setZoomPercent] = useState(100);
-  const [offset, setOffset] = useState(0);
-  const [transitioning, setTransitioning] = useState(false);
+  const [featuredId, setFeaturedId] = useState('');
+  const index = Math.max(
+    0,
+    photos.findIndex((photo) => photo.id === featuredId),
+  );
+  const lastFeatured = useRef<string | undefined>(undefined);
+  const changeTime = useRef(0);
   const stage = useRef<HTMLDivElement>(null);
   const perspective = useRef<HTMLDivElement>(null);
   const cameraNode = useRef<HTMLDivElement>(null);
@@ -106,7 +123,6 @@ export function AlbumSpace({
     height: 600,
   });
   const nodes = useRef(new Map<string, FlightNodes>());
-  const profiles = useRef(new Map<string, AlbumFlightProfile>());
   const angles = useRef({
     yaw: 0,
     pitch: 0,
@@ -119,25 +135,34 @@ export function AlbumSpace({
   const pinch = useRef<Pinch | null>(null);
   const suppressClick = useRef(false);
   const suppressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const count = light ? 9 : 8;
+  const count = Math.min(light ? 9 : 8, photos.length);
+  // Keep the previous photo in the last lane and the next photo in the first.
+  // Only one new thumbnail enters the window when advancing a large collection.
   const visible = useMemo(
     () =>
-      Array.from(
-        { length: Math.min(count, photos.length) },
-        (_, i) => photos[(offset + i) % photos.length],
-      ),
-    [photos, count, offset],
+      Array.from({ length: count }, (_, lane) => {
+        const delta =
+          photos.length > count && lane > count / 2 ? lane - count : lane;
+        const position = (index + delta + photos.length) % photos.length;
+        const photo = photos[position];
+        return {
+          photo,
+          position,
+          profile: createAlbumFlight(photo.id, position),
+        };
+      }),
+    [photos, count, index],
   );
-  const visibleKey = visible.map((photo) => photo.id).join(',');
-  for (const photo of visible) {
-    if (!profiles.current.has(photo.id))
-      profiles.current.set(
-        photo.id,
-        createAlbumFlight(photo.id, profiles.current.size),
+  const visibleKey = visible.map(({ photo }) => photo.id).join(',');
+  const live = useRef({ visible, light, reduced, opening, photos, index });
+  live.current = { visible, light, reduced, opening, photos, index };
+  const advance = useCallback((direction: number) => {
+    const { photos, index } = live.current;
+    if (photos.length > 1)
+      setFeaturedId(
+        photos[(index + direction + photos.length) % photos.length].id,
       );
-  }
-  const live = useRef({ visible, light, reduced, opening });
-  live.current = { visible, light, reduced, opening };
+  }, []);
   const moving =
     enabled &&
     !paused &&
@@ -164,7 +189,9 @@ export function AlbumSpace({
         'rotateX(' +
         (camera.pitch * RAD_TO_DEG).toFixed(3) +
         'deg) rotateY(' +
-        (world.rotateY + camera.yaw * RAD_TO_DEG).toFixed(3) +
+        (Math.sin(world.rotateY * 0.095) * 3 + camera.yaw * RAD_TO_DEG).toFixed(
+          3,
+        ) +
         'deg)';
     if (cameraNode.current)
       cameraNode.current.style.transform =
@@ -176,22 +203,64 @@ export function AlbumSpace({
     const entrance =
       skipEntrance.current || live.current.reduced
         ? 1
-        : Math.min(1, elapsed.current / 2.65);
-    for (const photo of live.current.visible) {
-      const elements = nodes.current.get(photo.id);
-      const profile = profiles.current.get(photo.id);
-      if (!elements || !profile) continue;
-      const pose = sampleAlbumFlight(
+        : Math.min(1, elapsed.current / 1.35);
+    const progress = Math.min(1, (elapsed.current - changeTime.current) / 0.84);
+    for (const { photo, profile } of live.current.visible) {
+      const entry = nodes.current.get(photo.id);
+      if (!entry?.layout || !entry.photo || !entry.slot) continue;
+      const target = samplePrint(
         profile,
+        entry.layout,
         elapsed.current,
         bounds.current,
         live.current.light,
         entrance,
       );
-      if (elements.slot) elements.slot.style.transform = flightTransform(pose);
-      if (elements.photo) elements.photo.style.transform = photoTransform(pose);
+      const pose =
+        entry.from && progress < 1
+          ? blendPrint(entry.from, target, progress)
+          : target;
+      entry.pose = pose;
+      entry.slot.style.transform = flightTransform(pose);
+      entry.photo.style.transform = photoTransform(pose);
     }
   }, [paintCamera]);
+
+  const layout = useCallback(
+    (animate: boolean, resized = false) => {
+      const { visible } = live.current;
+      const id = visible[0]?.photo.id;
+      const changed = id !== lastFeatured.current;
+      if (changed) changeTime.current = elapsed.current;
+      lastFeatured.current = id;
+      visible.forEach(({ photo }, lane) => {
+        const entry = nodes.current.get(photo.id);
+        if (!entry?.slot) return;
+        const frame = printLayout(
+          bounds.current,
+          lane,
+          visible.length,
+          photo.width / photo.height,
+        );
+        entry.layout = frame;
+        entry.slot.style.width = frame.width + 'px';
+        entry.slot.style.height = frame.height + 'px';
+        if (resized) entry.from = undefined;
+        else if (changed) entry.from = animate ? entry.pose : undefined;
+      });
+      paint();
+    },
+    [paint],
+  );
+
+  // Ref callbacks change on React renders, so keep the last pose on the entry
+  // until an image actually leaves the visible set.
+  useLayoutEffect(() => {
+    for (const [id, entry] of nodes.current) {
+      if (!entry.slot) nodes.current.delete(id);
+    }
+    layout(moving);
+  }, [visibleKey, moving, expanded, layout]);
 
   const updateZoom = useCallback(
     (value: number) => {
@@ -216,7 +285,7 @@ export function AlbumSpace({
           Math.max(260, Math.min(window.innerWidth - 40, 1340)),
         height: element.clientHeight || rect.height || 600,
       };
-      paint();
+      layout(false, true);
     };
     resize();
     const observer =
@@ -227,7 +296,7 @@ export function AlbumSpace({
       observer?.disconnect();
       window.removeEventListener('resize', resize);
     };
-  }, [paint, expanded]);
+  }, [layout, expanded]);
 
   useEffect(() => {
     const media = matchMedia('(prefers-reduced-motion: reduce)');
@@ -349,22 +418,10 @@ export function AlbumSpace({
   }, [moving, light, visibleKey, expanded, paint, stop]);
 
   useEffect(() => {
-    if (!moving || photos.length <= count) return;
-    let transition: ReturnType<typeof setTimeout> | undefined;
-    // Keep a batch on screen long enough to explore it before introducing others.
-    const rotation = setInterval(() => {
-      setTransitioning(true);
-      transition = setTimeout(() => {
-        setOffset((value) => (value + count) % photos.length);
-        setTransitioning(false);
-      }, 450);
-    }, 36_000);
-    return () => {
-      clearInterval(rotation);
-      clearTimeout(transition);
-      setTransitioning(false);
-    };
-  }, [moving, photos.length, count]);
+    if (!moving || photos.length < 2) return;
+    const timer = setTimeout(() => advance(1), 7000);
+    return () => clearTimeout(timer);
+  }, [moving, photos.length, index, advance]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -433,8 +490,7 @@ export function AlbumSpace({
     if (key === 'slot')
       entry.slot = node ? (node as HTMLDivElement) : undefined;
     else entry.photo = node ? (node as HTMLButtonElement) : undefined;
-    if (!entry.slot && !entry.photo) nodes.current.delete(id);
-    else nodes.current.set(id, entry);
+    nodes.current.set(id, entry);
   }
   function suppressPointerClick() {
     suppressClick.current = true;
@@ -544,7 +600,11 @@ export function AlbumSpace({
     const dx = event.clientX - current.startX;
     const dy = event.clientY - current.startY;
     if (!current.dragging && Math.hypot(dx, dy) > 8) {
-      if (!expanded && event.pointerType !== 'mouse' && Math.abs(dy) > Math.abs(dx)) {
+      if (
+        !expanded &&
+        event.pointerType !== 'mouse' &&
+        Math.abs(dy) > Math.abs(dx)
+      ) {
         current.scrolling = true;
         current.photoId = null;
         setHeld(false);
@@ -621,45 +681,61 @@ export function AlbumSpace({
       ref={stage}
       tabIndex={expanded ? -1 : undefined}
       className={[
-        'album-float-stage',
         'album-space-stage',
-        light && 'album-float-light',
         moving ? 'is-moving' : 'is-paused',
-        transitioning && 'is-changing',
         expanded && 'is-expanded',
       ]
         .filter(Boolean)
         .join(' ')}
+      onKeyDown={(event) => {
+        if (
+          opening ||
+          photos.length < 2 ||
+          event.altKey ||
+          event.metaKey ||
+          event.ctrlKey
+        )
+          return;
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+          event.preventDefault();
+          if (
+            event.target instanceof Element &&
+            event.target.closest('[data-album-photo]')
+          ) {
+            stage.current
+              ?.querySelector<HTMLButtonElement>('.album-flight-next')
+              ?.focus();
+          }
+          advance(event.key === 'ArrowLeft' ? -1 : 1);
+        }
+      }}
       role={expanded ? 'dialog' : 'region'}
       aria-modal={expanded ? true : undefined}
       aria-label={
         expanded ? 'Không gian ảnh toàn màn hình' : 'Không gian ảnh 3D của đội'
       }
     >
-      <div className="album-space-nebula" aria-hidden="true" />
-      <div className="album-space-stars" aria-hidden="true">
-        {Array.from({ length: light ? 16 : 58 }, (_, index) => (
-          <span
-            key={index}
-            className="album-space-star"
-            style={{
-              left: ((index * 37.71 + 11) % 100).toFixed(2) + '%',
-              top: ((index * 61.37 + 7) % 100).toFixed(2) + '%',
-              animationDelay: (index % 12) * -0.63 + 's',
-              opacity: 0.25 + ((index * 5) % 8) / 10,
-            }}
-          />
-        ))}
-        <span className="album-space-streak album-space-streak-one" />
-        <span className="album-space-streak album-space-streak-two" />
+      <div className="album-sky" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
+        <i />
       </div>
       <div className="album-flight-intro">
-        <span>CẦU LÔNG VÀ NHỮNG NGƯỜI BẠN</span>
-        <strong>Vũ trụ của đội.</strong>
-        <p>Mỗi khoảnh khắc, một vì sao.</p>
+        <span>
+          <Sparkles size={14} aria-hidden /> {brandName}
+        </span>
+        <strong>
+          Ngân hà <em>kỷ niệm</em>
+        </strong>
       </div>
       <div className="album-space-tools">
-        <span className="album-flight-count">{photos.length} ảnh</span>
+        <span className="album-flight-count">
+          <b>{String(index + 1).padStart(2, '0')}</b> /{' '}
+          {String(photos.length).padStart(2, '0')}
+        </span>
         <button
           ref={expandButton}
           type="button"
@@ -677,7 +753,11 @@ export function AlbumSpace({
       <div
         className="album-flight-perspective"
         ref={perspective}
-        aria-label="Không gian ảnh 3D. Kéo để xoay, chụm hai ngón để thu phóng."
+        aria-label={
+          expanded
+            ? 'Kéo để xoay, chụm hai ngón để thu phóng.'
+            : 'Kéo ngang để xoay, chạm ảnh để xem.'
+        }
         onPointerDown={startDrag}
         onPointerMove={moveSpace}
         onPointerUp={(event) => endDrag(event)}
@@ -688,33 +768,29 @@ export function AlbumSpace({
       >
         <div className="album-flight-camera" ref={cameraNode}>
           <div className="album-flight-world" ref={worldNode}>
-            {visible.map((photo) => {
-              const pose = sampleAlbumFlight(
-                profiles.current.get(photo.id)!,
-                elapsed.current,
-                bounds.current,
-                light,
-                skipEntrance.current || reduced
-                  ? 1
-                  : Math.min(1, elapsed.current / 2.65),
-              );
+            {visible.map(({ photo, position }, lane) => {
+              const src = photoUrl(photo.thumbnail_path);
+              const caption =
+                photo.caption ||
+                'Khoảnh khắc ' + String(position + 1).padStart(2, '0');
               return (
                 <div
                   key={photo.id}
                   className="album-flight-slot"
                   ref={(node) => register(photo.id, 'slot', node)}
-                  style={{ transform: flightTransform(pose) } as CSSProperties}
+                  data-featured={lane === 0 ? true : undefined}
                 >
                   <button
                     type="button"
                     className="album-flight-photo"
                     data-album-photo={photo.id}
                     ref={(node) => register(photo.id, 'photo', node)}
-                    style={{ transform: photoTransform(pose) }}
+                    aria-current={lane === 0 ? true : undefined}
                     aria-label={'Xem ảnh: ' + (photo.caption || photo.filename)}
-                    onPointerEnter={(event) => {
+                    onPointerMove={(event) => {
                       if (
                         event.pointerType === 'mouse' &&
+                        !hovered &&
                         !pointers.current.size
                       ) {
                         stop();
@@ -734,31 +810,28 @@ export function AlbumSpace({
                         openPhoto(photo.id);
                     }}
                   >
-                    <span className="album-flight-face album-flight-front">
-                      <img
-                        src={photoUrl(photo.thumbnail_path)}
-                        alt={photo.caption || photo.filename}
-                        decoding="async"
-                        draggable={false}
-                      />
-                      <span className="album-flight-caption">
-                        {photo.caption || 'Khoảnh khắc của đội'}
+                    {['front', 'back'].map((side) => (
+                      <span
+                        key={side}
+                        className={'album-flight-face album-flight-' + side}
+                        aria-hidden={side === 'back'}
+                      >
+                        <img
+                          src={src}
+                          alt={
+                            side === 'front'
+                              ? photo.caption || photo.filename
+                              : ''
+                          }
+                          decoding="async"
+                          draggable={false}
+                        />
+                        <span className="album-flight-caption">
+                          <span>{caption}</span>
+                          <Heart size={16} fill="currentColor" aria-hidden />
+                        </span>
                       </span>
-                    </span>
-                    <span
-                      className="album-flight-face album-flight-front album-flight-back"
-                      aria-hidden="true"
-                    >
-                      <img
-                        src={photoUrl(photo.thumbnail_path)}
-                        alt=""
-                        decoding="async"
-                        draggable={false}
-                      />
-                      <span className="album-flight-caption">
-                        {photo.caption || 'Khoảnh khắc của đội'}
-                      </span>
-                    </span>
+                    ))}
                   </button>
                 </div>
               );
@@ -766,76 +839,100 @@ export function AlbumSpace({
           </div>
         </div>
       </div>
-      <div
-        className="album-space-zoom"
-        role="group"
-        aria-label="Thu phóng không gian ảnh"
-      >
-        <button
-          type="button"
-          aria-label="Thu nhỏ không gian ảnh"
-          disabled={zoomPercent <= Math.round(MIN_ZOOM * 100)}
-          onClick={() => updateZoom(angles.current.zoom - 0.15)}
+      <div className="album-flight-dock">
+        <p className="album-space-hint">
+          <MoveHorizontal size={17} aria-hidden />
+          {expanded
+            ? 'Kéo để xoay · Cuộn hoặc chụm để thu phóng'
+            : 'Kéo để xoay · Chạm ảnh để xem'}
+        </p>
+        <div
+          className="album-playback"
+          role="group"
+          aria-label="Điều khiển ảnh bay"
         >
-          <Minus size={18} />
-        </button>
-        <button
-          type="button"
-          aria-label="Đặt lại góc nhìn"
-          title="Đặt lại góc nhìn"
-          onClick={() => {
-            angles.current.yaw = 0;
-            angles.current.pitch = 0;
-            angles.current.yawVelocity = 0;
-            angles.current.pitchVelocity = 0;
-            updateZoom(1);
-          }}
-        >
-          <span aria-label="Mức thu phóng không gian ảnh">{zoomPercent}%</span>
-        </button>
-        <button
-          type="button"
-          aria-label="Phóng to không gian ảnh"
-          disabled={zoomPercent >= Math.round(MAX_ZOOM * 100)}
-          onClick={() => updateZoom(angles.current.zoom + 0.15)}
-        >
-          <Plus size={18} />
-        </button>
-      </div>
-      <p className="album-space-hint">
-        <Move size={14} aria-hidden="true" />
-        <span>{expanded ? 'Kéo để xoay · Cuộn hoặc chụm để thu phóng · Chạm ảnh để xem' : 'Vuốt dọc để cuộn · Kéo ngang để xoay · Mở toàn màn hình để khám phá'}</span>
-      </p>
-      <div className="album-float-controls">
-        <span>
-          {hidden
-            ? 'Tạm dừng khi ẩn tab'
-            : reduced
-              ? 'Chế độ giảm chuyển động'
-              : !enabled || opening
-                ? 'Đang tạm dừng chuyển động'
+          {photos.length > 1 && (
+            <button
+              type="button"
+              aria-label="Ảnh chính trước"
+              onClick={() => advance(-1)}
+            >
+              <ChevronLeft size={21} />
+            </button>
+          )}
+          <button
+            type="button"
+            className="album-play"
+            onClick={() => {
+              if (!paused) stop();
+              setPaused((value) => !value);
+            }}
+            aria-label={paused ? 'Tiếp tục' : 'Dừng chuyển động'}
+            title={
+              reduced || !enabled
+                ? 'Đang giảm chuyển động'
                 : paused
-                  ? 'Đã dừng chuyển động'
-                  : focused || hovered || held
-                    ? 'Đang khám phá không gian'
-                    : !inView
-                      ? 'Tạm dừng ngoài màn hình'
-                      : visible.length +
-                        ' ảnh · Không gian 3D / 360°' +
-                        (light ? ' · Chế độ nhẹ' : '')}
-        </span>
-        <button
-          type="button"
-          onClick={() => {
-            if (!paused) stop();
-            setPaused((value) => !value);
-          }}
-          aria-pressed={paused}
-          disabled={reduced || !enabled || opening}
+                  ? 'Tiếp tục'
+                  : 'Dừng chuyển động'
+            }
+            aria-pressed={paused}
+            disabled={reduced || !enabled || opening}
+          >
+            {paused || reduced || !enabled ? (
+              <Play size={18} fill="currentColor" />
+            ) : (
+              <Pause size={18} fill="currentColor" />
+            )}
+          </button>
+          {photos.length > 1 && (
+            <button
+              type="button"
+              className="album-flight-next"
+              aria-label="Ảnh chính tiếp theo"
+              onClick={() => advance(1)}
+            >
+              <ChevronRight size={21} />
+            </button>
+          )}
+        </div>
+        <div
+          className="album-space-zoom"
+          role="group"
+          aria-label="Thu phóng không gian ảnh"
         >
-          {paused ? <Play size={15} /> : <Pause size={15} />}
-          {paused ? 'Tiếp tục' : 'Dừng chuyển động'}
-        </button>
+          <button
+            type="button"
+            aria-label="Thu nhỏ không gian ảnh"
+            disabled={zoomPercent <= Math.round(MIN_ZOOM * 100)}
+            onClick={() => updateZoom(angles.current.zoom - 0.15)}
+          >
+            <Minus size={18} />
+          </button>
+          <button
+            type="button"
+            aria-label="Đặt lại góc nhìn"
+            title="Đặt lại góc nhìn"
+            onClick={() => {
+              angles.current.yaw = 0;
+              angles.current.pitch = 0;
+              angles.current.yawVelocity = 0;
+              angles.current.pitchVelocity = 0;
+              updateZoom(1);
+            }}
+          >
+            <span aria-label="Mức thu phóng không gian ảnh">
+              {zoomPercent}%
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-label="Phóng to không gian ảnh"
+            disabled={zoomPercent >= Math.round(MAX_ZOOM * 100)}
+            onClick={() => updateZoom(angles.current.zoom + 0.15)}
+          >
+            <Plus size={18} />
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -55,6 +55,16 @@ function nav(page: AppPage, navigate: (page: AppPage) => void, admin = false) {
   );
 }
 
+test('the EasyBadminton wordmark opens the schedule from another section', () => {
+  const visits: AppPage[] = [];
+  render(nav('members', (page) => visits.push(page)));
+  const brand = screen.getByRole('link', { name: 'EasyBadminton' });
+  assert.equal(brand.textContent, 'EasyBadminton');
+  assert.equal(brand.getAttribute('href'), '#schedule');
+  fireEvent.click(brand);
+  assert.deepEqual(visits, ['schedule']);
+});
+
 test('navigation lives in the header and exposes the current section and unread count', () => {
   const { rerender } = render(nav('schedule', () => {}));
   const bar = screen.getByRole('banner');

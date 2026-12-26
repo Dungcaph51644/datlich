@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowDown, CalendarDays, Pause, Play } from 'lucide-react';
 import { scrollToClubSection } from './SportUI';
+import { brandName } from './ClubBrand';
 
 const standardCovers = [
   { image: 'smash', name: 'Mèo cam' },
@@ -167,7 +168,7 @@ export function CourtCover({
       })}
       <div className="court-copy">
         <span className="court-label">
-          <i /> {tet ? 'Đinh Mùi 2027' : 'Cầu lông và những người bạn'}
+          <i /> {tet ? 'Đinh Mùi 2027' : brandName}
         </span>
         <h1>
           {tet ? 'Khai xuân' : 'Hẹn nhau'}

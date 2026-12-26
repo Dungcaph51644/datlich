@@ -43,6 +43,7 @@ afterEach(() => {
 
 test('only one cover loads initially, keeps the previous image until load and wraps without remounting the schedule button', async () => {
   render(<CourtCover motionEnabled weekLabel="Tuần này" />);
+  assert.ok(screen.getByText('EasyBadminton'));
   const link = screen.getByRole('button', { name: 'Xem lịch tuần' });
   assert.equal(document.images.length, 1);
   fireEvent.load(image('smash')!);

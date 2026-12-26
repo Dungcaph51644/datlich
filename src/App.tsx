@@ -16,6 +16,7 @@ import {
   ChevronRight,
   CircleCheck,
   Clock3,
+  CodeXml,
   Copy,
   Edit3,
   History,
@@ -23,6 +24,7 @@ import {
   LoaderCircle,
   LogIn,
   MapPin,
+  Palette,
   Plus,
   ShieldCheck,
   Trash2,
@@ -55,6 +57,7 @@ import {
 } from './types';
 import { needsReply, sessionAttendance } from './attendanceIndex';
 import { SpringDecor, useTetTheme } from './Tet';
+import { brandName, ClubBrand, ShuttleTrail } from './ClubBrand';
 import { ClubNavigation } from './ClubNavigation';
 import { CourtDirections, courtDirections } from './CourtDirections';
 import { ScheduleSpotlight } from './ScheduleSpotlight';
@@ -741,25 +744,13 @@ export default function App() {
         <div className="site-footer-inner">
           <div className="site-footer-top">
             <div className="site-footer-intro">
-              <a
-                className="footer-brand"
-                href="#"
-                onClick={(e) => {
-                  e.preventDefault();
-                  navigatePage('schedule');
-                }}
-              >
-                <img src={tet ? '/images/tet-shuttle.svg' : '/shuttle.svg'} alt="" />
-                <span className="site-footer-brand-copy">
-                  <strong>Cầu lông</strong>
-                  <small>và những người bạn</small>
-                </span>
-              </a>
+              <ClubBrand footer tet={tet} onHome={() => navigatePage('schedule')} />
+              <ShuttleTrail />
               <p>
                 {tet ? 'Chúc cả hội năm mới khỏe vui, đủ đôi mỗi buổi, đủ mặt mỗi lần hẹn!' : 'Hẹn nhau trên sân, giữ nhịp vui cùng những người bạn.'}
               </p>
               <span className="site-footer-caption">
-                CHUNG ĐAM MÊ <i /> BỀN TÌNH BẠN
+                {tet ? <>Xuân Đinh Mùi <i /> 2027</> : <>Chung đam mê <i /> Bền tình bạn</>}
               </span>
             </div>
             <div className="site-footer-links">
@@ -782,10 +773,8 @@ export default function App() {
             </div>
           </div>
           <div className="site-footer-bottom">
-            <span className="site-footer-motto">
-              {tet ? 'Xuân Đinh Mùi 2027' : 'Hẹn gặp bạn trên sân'} <span className="footer-dot">●</span>
-            </span>
             <button type="button" className="theme-switch" aria-pressed={tet} onClick={toggleTet}>
+              <Palette size={16} aria-hidden="true" />
               {tet ? 'Dùng giao diện thường' : 'Bật giao diện Tết 2027'}
             </button>
             <button
@@ -802,8 +791,11 @@ export default function App() {
                   ? 'Hiện linh vật Cầu Cầu'
                   : 'Ẩn linh vật Cầu Cầu'}
               </span>
-              <ArrowRight size={14} aria-hidden="true" />
             </button>
+            <p className="developer-credit">
+              <CodeXml size={19} aria-hidden="true" />
+              Phát triển bởi <strong>DũngCA</strong>
+            </p>
           </div>
         </div>
       </footer>
@@ -1156,7 +1148,7 @@ function SessionShareActions({ session, club }: { session: CourtSession; club: C
     try {
       const directions = courtDirections(session);
       const text = kind === 'link' ? url : [
-        '🏸 Cầu lông và những người bạn',
+        '🏸 ' + brandName,
         formatDate(session.session_date) + ' · ' + shortTime(session.start_time) + '–' + shortTime(session.end_time),
         session.venue + ' · ' + session.court,
         session.address,

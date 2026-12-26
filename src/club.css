@@ -444,7 +444,7 @@ main .alert, main .alert span, .modal .form-help { font-size: 13px; }
   box-shadow: none;
   background: radial-gradient(ellipse at 90% 140%,#1b47bb,transparent 62%),var(--navy);
 }
-.site-footer :is(.site-footer-brand-copy small, .site-footer-intro p, .site-footer-nav h2, .site-footer-motto) { color: #c5d5f2; }
+.site-footer :is(.site-footer-intro p, .developer-credit) { color: #c5d5f2; }
 .site-footer .site-footer-nav h2 { color: var(--lime); }
 .site-footer .site-footer-inner { max-width: 1288px; }
 .site-footer .site-footer-nav button { font-size: 13px; }

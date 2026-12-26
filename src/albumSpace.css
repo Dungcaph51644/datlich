@@ -1,582 +1,336 @@
-/* The original photo universe, adapted to the club's forest/lime palette.
-   Background effects stay separate from the preserved 3D camera and cards. */
+/* The photograph stage sits between the header and dock, with its own
+   perspective. Keep the glass and sky outside this 3D rendering context. */
 .album-space-stage {
-  min-height: 680px;
-  border: 1px solid #34513f;
-  border-radius: 25px;
-  background:
-    radial-gradient(ellipse at 50% 50%, #214c354f 0, transparent 48%),
-    radial-gradient(ellipse at 50% 100%, #273e294d 0, transparent 52%), #041511;
-  color: #edf4e6;
-  perspective: none;
+  --sky-top: 86px;
+  --sky-bottom: 82px;
+  --sky-pad: clamp(18px, 2vw, 32px);
+  --starlight: #ffdc92;
+  --glass: #101638ad;
+  position: relative;
+  isolation: isolate;
+  height: clamp(550px, 51vw, 716px);
   overflow: clip;
+  border-radius: 26px;
+  color: white;
+  background: #080f2c;
+  box-shadow: 0 14px 35px #10184121;
   touch-action: pan-y;
-  cursor: grab;
-  -webkit-user-select: none;
   user-select: none;
-}
-.album-space-stage:active {
-  cursor: grabbing;
+  -webkit-user-select: none;
 }
 .album-space-stage.is-expanded {
   position: fixed;
   inset: 0;
   z-index: 80;
-  width: 100%;
   height: 100vh;
   height: 100dvh;
-  min-height: 0;
-  max-height: none;
   margin: 0;
-  border: 0;
   border-radius: 0;
   touch-action: none;
+  --sky-top: calc(86px + env(safe-area-inset-top));
+  --sky-bottom: calc(82px + env(safe-area-inset-bottom));
 }
-.album-space-stage.is-expanded .album-flight-perspective,
-.album-space-stage.is-expanded .album-flight-photo {
-  touch-action: none;
-}
-.album-space-nebula {
-  position: absolute;
-  inset: -18%;
-  background:
-    radial-gradient(ellipse at 18% 37%, #497c4538 0, transparent 43%),
-    radial-gradient(ellipse at 83% 72%, #687b3230 0, transparent 42%),
-    radial-gradient(ellipse at 52% 45%, #29573f29 0, transparent 56%);
-  pointer-events: none;
-  animation: album-cosmic-nebula 32s ease-in-out infinite alternate;
-}
-.album-space-stars {
+.album-sky {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  overflow: hidden;
+  background:
+    linear-gradient(#05092380, transparent 25%, transparent 76%, #050a27d9),
+    url('/images/album-galaxy.webp') center center / cover;
 }
-.album-space-star {
+.album-sky::before, .album-sky::after {
+  content: '';
   position: absolute;
-  width: 2px;
-  height: 2px;
+  inset: 22% -4%;
+  border: 1px solid #e0d6ff4d;
   border-radius: 50%;
-  background: #eef3e7;
-  box-shadow: 0 0 8px 1px #cfedb980;
-  animation: album-cosmic-star 6.5s ease-in-out infinite alternate;
+  transform: rotate(-9deg);
+  box-shadow: inset 0 1px 12px #9bbdff10;
+  mask-image: linear-gradient(110deg, #000, transparent 39%, #000);
 }
-.album-space-star:nth-child(5n) {
-  width: 3px;
-  height: 3px;
-  background: #e5edbb;
-  box-shadow: 0 0 12px 2px #d3f66b59;
+.album-sky::after {
+  inset: 25% -9%;
+  transform: rotate(12deg);
+  border-style: dashed;
+  opacity: .54;
 }
-.album-space-streak {
+.album-sky i {
   position: absolute;
-  top: 23%;
-  left: 72%;
-  width: clamp(5rem, 12vw, 10rem);
-  height: 1px;
-  pointer-events: none;
-  opacity: 0;
-  background: linear-gradient(90deg, transparent, #e9f5d9 56%, transparent);
-  filter: drop-shadow(0 0 4px #d3f66b70);
-  transform: rotate(-32deg) scaleX(0);
-  transform-origin: left center;
-  animation: album-cosmic-streak 10s ease-in-out infinite;
+  left: 22%;
+  top: 28%;
+  width: 18px;
+  height: 24px;
+  background: #fff4cb;
+  clip-path: polygon(50% 0, 59% 35%, 69% 43%, 100% 50%, 69% 57%, 59% 65%, 50% 100%, 41% 65%, 31% 57%, 0 50%, 31% 43%, 41% 35%);
 }
-.album-space-streak + .album-space-streak,
-.album-space-streak.streak-two {
-  top: 68%;
-  left: 15%;
-  animation-delay: -5.2s;
+.album-sky i:nth-child(2) { left: 84%; top: 78%; animation-delay: -2.1s; }
+.album-sky i:nth-child(3) { left: 94%; top: 24%; animation-delay: -1s; width: 10px; height: 14px; }
+.album-sky i:nth-child(4) { left: 35%; top: 75%; animation-delay: -.6s; }
+.album-sky i:nth-child(5) { left: 55%; top: 14%; animation-delay: -1.5s; }
+.album-sky i:nth-child(6) { left: 8%; top: 64%; animation-delay: -2.6s; width: 12px; height: 16px; }
+.album-flight-intro, .album-space-tools {
+  position: absolute;
+  top: 0;
+  z-index: 3;
+  height: var(--sky-top);
+  display: flex;
+  pointer-events: none;
 }
 .album-flight-intro {
-  position: absolute;
-  left: 27px;
-  top: 25px;
-  z-index: 4;
-  max-width: min(67%, 420px);
-  pointer-events: none;
+  left: var(--sky-pad);
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 10px;
+  gap: 5px;
+  text-shadow: 0 2px 12px #080b3e;
 }
-.album-flight-intro > span:first-child,
-.album-flight-intro > small:first-child {
-  display: block;
-  color: #c9dfaa;
-  font-size: 7px;
-  font-weight: 700;
-  letter-spacing: 1.8px;
-  line-height: 1.8;
-}
-.album-flight-intro > strong {
-  display: block;
-  margin: 9px 0 8px;
-  color: #f0f5e6;
-  font-size: clamp(22px, 2.6vw, 34px);
-  font-weight: 600;
-  letter-spacing: -1.3px;
-  line-height: 1.3;
-  text-shadow: 0 2px 19px #04151199;
-}
-.album-flight-intro > p,
-.album-flight-intro > small:last-child,
-.album-flight-intro > span:last-child {
-  color: #a0b69b;
-  font-size: 9px;
-  font-weight: 400;
-  line-height: 1.8;
-  letter-spacing: 0;
-}
-.album-flight-count {
-  position: absolute;
-  right: 25px;
-  top: 25px;
-  z-index: 4;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 9px 12px;
-  border: 1px solid #d3e6c52b;
-  border-radius: 20px;
-  background: #09251bcc;
-  color: #b5c8a6;
-  font-size: 9px;
-  line-height: 1.5;
-  pointer-events: none;
-}
-.album-flight-count strong {
-  color: #e2efce;
-  font-size: 12px;
-  font-weight: 700;
-}
-.album-space-tools {
-  position: absolute;
-  top: max(17px, env(safe-area-inset-top));
-  right: max(17px, env(safe-area-inset-right));
-  z-index: 6;
+.album-flight-intro > span {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+  color: var(--starlight);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .035em;
 }
-.album-space-tools .album-flight-count {
-  position: static;
+.album-flight-intro strong {
+  color: white;
+  font-size: clamp(24px, 2.45vw, 34px);
+  font-weight: 900;
+  line-height: 1.22;
+  letter-spacing: -.05em;
 }
-.album-space-tools > button,
-.album-space-zoom > button {
-  display: inline-flex;
+.album-flight-intro em { font-style: normal; color: var(--starlight); }
+.album-space-tools {
+  right: var(--sky-pad);
   align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  min-width: 44px;
-  min-height: 44px;
-  padding: 0;
-  border: 1px solid #d4e6c738;
-  border-radius: 50%;
-  background: #09251bd1;
-  color: #e0ecca;
-  touch-action: manipulation;
+  gap: 16px;
 }
-.album-space-tools > button:hover,
-.album-space-zoom > button:hover:not(:disabled) {
-  background: #234632;
-  color: #d3f66b;
+.album-flight-count {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  color: #d1dbff;
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
-.album-space-tools > button:focus-visible,
-.album-space-zoom > button:focus-visible {
-  outline: 3px solid #d3f66b;
-  outline-offset: 4px;
-}
+.album-flight-count b { font-size: 21px; color: white; font-weight: 800; }
 .album-flight-perspective {
   position: absolute;
-  inset: 0;
+  inset: var(--sky-top) 0 var(--sky-bottom);
   perspective: 1050px;
-  perspective-origin: 50% 48%;
-  transform-style: preserve-3d;
-  overflow: visible;
-  filter: none;
-  opacity: 1;
-  pointer-events: auto;
   touch-action: pan-y;
+  cursor: grab;
 }
-.album-flight-camera {
+.album-flight-perspective:active { cursor: grabbing; }
+.album-flight-camera, .album-flight-world, .album-flight-slot {
   position: absolute;
-  inset: 0;
-  transform: rotateX(var(--px, 0deg)) rotateY(var(--py, 0deg));
   transform-style: preserve-3d;
-  overflow: visible;
-  filter: none;
-  opacity: 1;
   pointer-events: none;
 }
-.album-flight-world {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 0;
-  height: 0;
-  transform-style: preserve-3d;
-  overflow: visible;
-  filter: none;
-  opacity: 1;
-  pointer-events: none;
-}
-.album-flight-slot {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: clamp(115px, 14vw, 178px);
-  aspect-ratio: 0.78;
-  transform-style: preserve-3d;
-  overflow: visible;
-  filter: none;
-  opacity: 1;
-  pointer-events: none;
-}
+.album-flight-camera { inset: 0; }
+.album-flight-world { left: 50%; top: 50%; width: 0; height: 0; }
+.album-flight-slot { left: 0; top: 0; }
 .album-flight-photo {
   position: absolute;
-  left: 0;
-  top: 0;
-  display: block;
+  inset: 0;
   width: 100%;
   height: 100%;
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: #e5eed8;
-  cursor: pointer;
+  background: none;
+  transform-style: preserve-3d;
+  overflow: visible;
   pointer-events: auto;
   touch-action: pan-y;
-  transform-style: preserve-3d;
-  backface-visibility: visible;
-  -webkit-backface-visibility: visible;
-  overflow: visible;
-  filter: none;
-  opacity: 1;
-  text-align: left;
+  border-radius: 12px;
 }
+.is-expanded .album-flight-perspective, .is-expanded .album-flight-photo { touch-action: none; }
 .album-flight-face {
   position: absolute;
   inset: 0;
   display: flex;
-  border: 1px solid #dfebd270;
-  border-radius: 9px;
+  flex-direction: column;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  box-shadow:
-    0 18px 34px #0006,
-    0 0 22px #c9ed9211;
-  transition:
-    opacity 0.65s ease,
-    border-color 0.2s ease;
+  border-radius: 12px;
+  padding: 8px 8px 0;
+  background: linear-gradient(135deg, #fff, #fdf7f1 80%, #f4edf8);
+  box-shadow: 0 14px 28px #02031e54, 0 4px 8px #02051a33;
+  transform: translateZ(.6px);
 }
-.album-space-stage.album-float-light .album-space-nebula {
-  animation: none;
+.album-flight-back { transform: rotateY(180deg) translateZ(.6px); }
+.album-flight-slot[data-featured] .album-flight-face {
+  box-shadow: 0 22px 40px #02052191, 0 0 42px #ad9aff54;
 }
-.album-space-stage.album-float-light .album-flight-face {
-  box-shadow: 0 8px 18px #0006;
+.album-flight-face::before {
+  content: '';
+  position: absolute;
+  top: -7px;
+  left: 35%;
+  width: 30%;
+  height: 22px;
+  background: repeating-linear-gradient(-45deg,#fff7df6b 0 5px, transparent 5px 9px), #ffd48deb;
+  transform: rotate(-3deg);
+  clip-path: polygon(2% 0,100% 0,98% 25%,100% 50%,98% 75%,100% 100%,0 100%,2% 75%,0 50%,2% 25%,0 0);
+  opacity: 0;
 }
-.album-flight-front {
-  flex-direction: column;
-  padding: 5px 5px 0;
-  background: #f2f6eaf2;
-  color: #40523a;
-  transform: translateZ(0.8px);
-  overflow: hidden;
+.album-flight-slot[data-featured] .album-flight-face::before { opacity: 1; }
+.album-flight-photo:hover .album-flight-face,
+.album-flight-photo:focus-visible .album-flight-face {
+  outline: 3px solid var(--starlight);
+  outline-offset: 4px;
 }
-.album-flight-front > img {
+.album-flight-photo:focus-visible { outline: none; }
+.album-flight-face img {
   display: block;
   width: 100%;
   height: 0;
+  flex: 1;
   min-height: 0;
-  flex: 1 1 0;
+  border-radius: 7px;
   object-fit: cover;
-  border-radius: 5px;
+  background: #dddff1;
+  pointer-events: none;
 }
-.album-flight-front > span,
-.album-flight-front > figcaption {
-  display: block;
-  flex: 0 0 auto;
-  overflow: hidden;
-  padding: 9px 4px 10px;
+.album-flight-caption {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 6px;
+  text-align: left;
+  color: #282448;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: -.03em;
+}
+.album-flight-caption span {
+  flex: 1;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 8px;
-  line-height: 1.5;
-  font-weight: 500;
+  overflow: hidden;
 }
-.album-flight-back {
-  transform: rotateY(180deg) translateZ(0.8px);
-}
-.album-flight-photo:hover .album-flight-face {
-  border-color: #d3f66b;
-}
-.album-flight-photo:focus-visible {
-  outline: 3px solid #d3f66b;
-  outline-offset: 5px;
-}
-.album-space-stage.is-changing .album-flight-face {
-  opacity: 0;
-}
-.album-space-stage.is-moving .album-flight-world,
-.album-space-stage.is-moving .album-flight-slot,
-.album-space-stage.is-moving .album-flight-photo {
-  will-change: transform;
-}
-.album-space-stage.is-paused .album-flight-world,
-.album-space-stage.is-paused .album-flight-slot,
-.album-space-stage.is-paused .album-flight-photo {
-  will-change: auto;
-}
-.album-space-zoom {
+.album-flight-caption svg { color: #eb556b; transform: rotate(9deg); flex: none; }
+.album-flight-dock {
   position: absolute;
-  right: max(16px, env(safe-area-inset-right));
-  top: 50%;
-  z-index: 6;
+  inset: auto var(--sky-pad) 0;
+  height: var(--sky-bottom);
   display: grid;
-  gap: 0.15rem;
-  padding: 0.3rem;
-  border: 1px solid #e1efd53d;
-  border-radius: 999px;
-  background: #081d16d1;
-  box-shadow:
-    0 8px 24px #00000052,
-    0 0 20px #b4d4770d;
-  backdrop-filter: blur(12px);
-  transform: translateY(-50%);
-}
-.album-space-zoom > button {
-  border: 0;
-  background: transparent;
-  font-size: 1.15rem;
-}
-.album-space-zoom > button:disabled {
-  opacity: 0.32;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
 }
 .album-space-hint {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 8px;
-  position: absolute;
-  bottom: 83px;
-  left: 50%;
-  z-index: 5;
-  width: max-content;
-  max-width: calc(100% - 2rem);
-  padding: 9px 15px;
-  border: 1px solid #e1efd51c;
-  border-radius: 999px;
-  background: #061a13b8;
-  color: #bdcdb0;
-  text-align: center;
-  font-size: 0.72rem;
-  line-height: 1.7;
-  backdrop-filter: blur(9px);
-  transform: translateX(-50%);
-  pointer-events: none;
-}
-.album-space-stage .album-float-controls {
-  position: absolute;
-  bottom: 0;
-  z-index: 7;
-  min-height: 59px;
-  padding: 13px 21px max(13px, env(safe-area-inset-bottom));
-  gap: 12px;
-  border-top: 1px solid #d7e5c91c;
-  background: #061c15eb;
-}
-.album-space-stage .album-float-controls > span {
-  color: #a1b797;
-  font-size: 9px;
-  line-height: 1.7;
-}
-.album-space-stage .album-float-controls button {
-  min-height: 44px;
-  padding: 8px 11px;
-  border: 1px solid #c7dba639;
-  border-radius: 9px;
-  background: #d3f66b0a;
-  color: #d9eabf;
-  font-size: 9px;
+  color: white;
+  text-shadow: 0 1px 5px #12143a;
+  font-size: 12px;
   font-weight: 600;
-  gap: 6px;
-  white-space: nowrap;
 }
-.album-space-stage .album-float-controls button:hover:not(:disabled) {
-  background: #d3f66b1c;
+.album-space-hint svg { flex-shrink: 0; color: var(--starlight); }
+.album-space-zoom, .album-playback {
+  display: flex;
+  align-items: center;
+  pointer-events: auto;
 }
-.album-space-stage .album-float-controls button:focus-visible {
-  outline: 3px solid #d3f66b;
-  outline-offset: 4px;
+.album-playback { gap: 8px; }
+.album-space-stage :is(.album-space-tools, .album-flight-dock) button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  color: #fff;
+  touch-action: manipulation;
+  pointer-events: auto;
+  font-size: 12px;
+  font-weight: 800;
 }
-.album-space-stage.is-paused .album-space-nebula,
-.album-space-stage.is-paused .album-space-star,
-.album-space-stage.is-paused .album-space-streak {
-  animation-play-state: paused !important;
+.album-space-tools button, .album-playback button, .album-space-zoom {
+  background: var(--glass);
+  border: 1px solid #ffffff50;
+  box-shadow: 0 4px 12px #04072438;
 }
-@keyframes album-cosmic-nebula {
-  from {
-    transform: translate3d(-1.5%, -1%, 0) scale(1);
-  }
-  to {
-    transform: translate3d(2%, 1.5%, 0) scale(1.08);
-  }
+.album-space-zoom {
+  justify-self: end;
+  border-radius: 30px;
 }
-@keyframes album-cosmic-star {
-  from {
-    transform: scale(0.7);
-  }
-  to {
-    transform: scale(1.15);
-    opacity: 0.24;
-  }
+.album-space-stage .album-playback .album-play {
+  color: #171539;
+  background: var(--starlight);
+  border-color: #fff2d2;
+  width: 50px;
+  height: 50px;
 }
-@keyframes album-cosmic-streak {
-  0%,
-  72%,
-  100% {
-    opacity: 0;
-    transform: translate3d(0, 0, 0) rotate(-32deg) scaleX(0);
-  }
-  76% {
-    opacity: 0.7;
-    transform: translate3d(-18px, 11px, 0) rotate(-32deg) scaleX(1);
-  }
-  84% {
-    opacity: 0;
-    transform: translate3d(-130px, 81px, 0) rotate(-32deg) scaleX(0.35);
-  }
+.album-space-stage :is(.album-space-tools,.album-flight-dock) button:hover:enabled {
+  background: #fff;
+  color: #191644;
 }
-@media (max-width: 900px) {
-  .album-space-stage {
-    min-height: 660px;
-  }
-  .album-flight-intro > strong {
-    font-size: 27px;
-  }
+.album-space-stage button:disabled { opacity: .55; }
+.album-space-stage :is(.album-space-tools,.album-flight-dock) button:focus-visible {
+  outline: 3px solid var(--starlight);
+  outline-offset: 2px;
+}
+.album-space-stage.is-expanded :is(.album-flight-intro, .album-space-tools) {
+  padding-top: env(safe-area-inset-top);
+}
+.album-space-stage.is-expanded .album-flight-dock { padding-bottom: env(safe-area-inset-bottom); }
+@media (prefers-reduced-motion: no-preference) {
+  .is-moving .album-sky i { animation-name: album-twinkle; animation-duration: 3s; animation-iteration-count: infinite; }
+  .is-moving .album-flight-face::before { transition: opacity .45s; }
+  .is-moving .album-flight-photo, .is-moving .album-flight-slot { will-change: transform; }
+}
+@keyframes album-twinkle {
+  0%, 100% { transform: scale(.42); opacity: .35; }
+  54% { transform: scale(1.05); opacity: 1; }
+}
+@media (max-width: 860px) {
+  .album-space-stage { --sky-pad: 16px; }
+  .album-flight-dock { grid-template-columns: 1fr auto; }
+  .album-space-hint { display: none; }
 }
 @media (max-width: 700px) {
   .album-space-stage {
-    min-height: 640px;
-    border-radius: 18px;
+    height: clamp(500px, 69svh, 620px);
+    --sky-top: 76px;
+    --sky-bottom: 72px;
+    border-radius: 20px;
   }
+  .album-flight-intro { gap: 3px; padding-top: 4px; }
+  .album-flight-intro > span { font-size: 10px; gap: 4px; }
+  .album-flight-intro strong { font-size: clamp(17px,5.3vw,24px); }
+  .album-space-tools { gap: 10px; }
+  .album-flight-count { font-size: 11px; gap: 4px; }
+  .album-flight-count b { font-size: 15px; }
+  .album-playback { gap: 3px; }
+  .album-space-stage .album-playback .album-play { width: 44px; height: 44px; }
+  .album-sky { background-size: 100% 100%, auto 100%; }
+}
+@media (max-width: 600px) {
+  .album-flight-face { padding: 5px 5px 0; border-radius: 9px; }
+  .album-flight-caption { font-size: 12px; height: 30px; padding-inline: 4px; }
+  .album-flight-caption svg { width: 13px; }
+  .album-flight-face::before { height: 16px; top: -5px; }
+}
+@media (max-width: 355px) {
+  .album-space-stage { --sky-pad: 10px; }
+  .album-space-stage :is(.album-space-tools, .album-flight-dock) button { width: 40px; height: 40px; }
+  .album-space-stage .album-playback .album-play { width: 40px; height: 40px; }
+  .album-space-tools { gap: 5px; }
+}
+@media (max-height: 520px) {
   .album-space-stage.is-expanded {
-    min-height: 0;
-    border-radius: 0;
+    --sky-top: calc(56px + env(safe-area-inset-top));
+    --sky-bottom: calc(56px + env(safe-area-inset-bottom));
   }
-  .album-flight-intro {
-    top: max(20px, env(safe-area-inset-top));
-    left: 17px;
-    max-width: 65%;
-  }
-  .album-flight-intro > span:first-child,
-  .album-flight-intro > small:first-child {
-    font-size: 6px;
-    letter-spacing: 1.3px;
-  }
-  .album-flight-intro > strong {
-    font-size: 23px;
-    letter-spacing: -0.8px;
-    margin: 8px 0 6px;
-  }
-  .album-flight-intro > p,
-  .album-flight-intro > small:last-child,
-  .album-flight-intro > span:last-child {
-    font-size: 8px;
-  }
-  .album-space-tools {
-    top: max(14px, env(safe-area-inset-top));
-    right: max(12px, env(safe-area-inset-right));
-    gap: 5px;
-    flex-direction: column-reverse;
-    align-items: flex-end;
-  }
-  .album-flight-count {
-    top: 18px;
-    right: 15px;
-    padding: 7px 9px;
-    font-size: 8px;
-  }
-  .album-flight-slot {
-    width: clamp(108px, 27vw, 140px);
-    aspect-ratio: 0.78;
-  }
-  .album-flight-face {
-    border-radius: 7px;
-  }
-  .album-flight-front {
-    padding: 4px 4px 0;
-  }
-  .album-flight-front > img {
-    border-radius: 4px;
-  }
-  .album-flight-front > span,
-  .album-flight-front > figcaption {
-    padding: 7px 2px 8px;
-    font-size: 7px;
-  }
-  .album-space-zoom {
-    right: max(10px, env(safe-area-inset-right));
-    padding: 0.2rem;
-    backdrop-filter: none;
-  }
-  .album-space-hint {
-    bottom: calc(85px + env(safe-area-inset-bottom));
-    padding: 8px 12px;
-    font-size: 0.6rem;
-    backdrop-filter: none;
-  }
-  .album-space-stage .album-float-controls {
-    min-height: 59px;
-    padding: 11px 12px max(11px, env(safe-area-inset-bottom));
-    gap: 8px;
-  }
-  .album-space-stage .album-float-controls > span {
-    font-size: 7px;
-    max-width: 55%;
-  }
-  .album-space-stage .album-float-controls button {
-    min-height: 35px;
-    gap: 5px;
-    padding: 8px;
-    font-size: 8px;
-  }
-}
-@media (max-width: 380px) {
-  .album-flight-intro > strong {
-    font-size: 21px;
-  }
-  .album-flight-count {
-    font-size: 7px;
-  }
-  .album-space-hint {
-    font-size: 0.57rem;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .album-space-stage .album-space-nebula,
-  .album-space-stage .album-space-star,
-  .album-space-stage .album-space-streak {
-    animation-play-state: paused !important;
-  }
-  .album-space-stage .album-flight-face {
-    transition: none;
-  }
-  .album-space-stage .album-flight-world,
-  .album-space-stage .album-flight-slot,
-  .album-space-stage .album-flight-photo {
-    will-change: auto;
-  }
-}
-[data-motion='reduced'] .album-space-stage .album-space-nebula,
-[data-motion='reduced'] .album-space-stage .album-space-star,
-[data-motion='reduced'] .album-space-stage .album-space-streak {
-  animation-play-state: paused !important;
-}
-[data-motion='reduced'] .album-space-stage .album-flight-face {
-  transition: none;
-}
-[data-motion='reduced'] .album-space-stage .album-flight-world,
-[data-motion='reduced'] .album-space-stage .album-flight-slot,
-[data-motion='reduced'] .album-space-stage .album-flight-photo {
-  will-change: auto;
+  .is-expanded .album-flight-intro > span { display: none; }
+  .is-expanded .album-flight-intro strong { font-size: 20px; }
 }

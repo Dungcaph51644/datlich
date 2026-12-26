@@ -455,10 +455,15 @@ test('Desktop renders eight double-sided cards; mobile renders nine before rotat
     view.container.querySelectorAll('.album-flight-photo').length,
     9,
   );
-  assert.equal(view.container.querySelectorAll('.album-flight-face').length, 18);
+  assert.equal(
+    view.container.querySelectorAll('.album-flight-face').length,
+    18,
+  );
   assert.ok(requestedPaths.every((path) => path.endsWith('/thumbnail.webp')));
   assert.equal(frames.size, 1);
-  view.rerender(<AlbumSpace {...props({ photos: photos.slice(0, 9), photoUrl })} />);
+  view.rerender(
+    <AlbumSpace {...props({ photos: photos.slice(0, 9), photoUrl })} />,
+  );
   assert.deepEqual(
     Array.from(
       view.container.querySelectorAll<HTMLButtonElement>('.album-flight-photo'),
@@ -602,21 +607,38 @@ test('Zoom buttons and wheel clamp to 65–220%, change the camera scale, and re
 
 test('Embedded vertical gestures and ordinary wheel leave page scrolling available without opening or rotating a photo', () => {
   const opened: string[] = [];
-  const { container } = render(<AlbumSpace {...props({ onOpen: (id) => opened.push(id) })} />);
-  const scene = container.querySelector<HTMLElement>('.album-flight-perspective')!;
+  const { container } = render(
+    <AlbumSpace {...props({ onOpen: (id) => opened.push(id) })} />,
+  );
+  const scene = container.querySelector<HTMLElement>(
+    '.album-flight-perspective',
+  )!;
   const world = container.querySelector<HTMLElement>('.album-flight-world')!;
-  const card = container.querySelector<HTMLButtonElement>('[data-album-photo]')!;
+  const card =
+    container.querySelector<HTMLButtonElement>('[data-album-photo]')!;
   const original = world.style.transform;
-  const wheel = new dom.window.WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true });
+  const wheel = new dom.window.WheelEvent('wheel', {
+    deltaY: 120,
+    bubbles: true,
+    cancelable: true,
+  });
   fireEvent(scene, wheel);
   assert.equal(wheel.defaultPrevented, false);
   assert.equal(readZoom(), 100);
   const down = pointer('pointerdown', card, 1, 100, 100);
   assert.equal(down.defaultPrevented, false);
   const pending = pointer('pointermove', scene, 1, 102, 104);
-  assert.equal(pending.defaultPrevented, false, 'A small motion has not chosen a gesture yet');
+  assert.equal(
+    pending.defaultPrevented,
+    false,
+    'A small motion has not chosen a gesture yet',
+  );
   const scroll = pointer('pointermove', scene, 1, 106, 210);
-  assert.equal(scroll.defaultPrevented, false, 'A vertical drag remains a native scroll');
+  assert.equal(
+    scroll.defaultPrevented,
+    false,
+    'A vertical drag remains a native scroll',
+  );
   assert.equal(world.style.transform, original);
   pointer('pointerup', scene, 1, 106, 210);
   fireEvent.click(card, { detail: 1 });
@@ -633,8 +655,7 @@ test('Two-pointer pinch updates zoom without opening photos, clamps at both limi
   const scene = document.querySelector<HTMLElement>(
     '.album-flight-perspective',
   )!;
-  const card =
-    document.querySelector<HTMLButtonElement>('[data-album-photo]')!;
+  const card = document.querySelector<HTMLButtonElement>('[data-album-photo]')!;
   pointer('pointerdown', card, 1, 100, 200);
   pointer('pointerdown', scene, 2, 200, 200);
   pointer('pointermove', scene, 2, 260, 200);
@@ -672,8 +693,7 @@ test('Hiding the tab during pinch clears interrupted pointers and click suppress
   const scene = document.querySelector<HTMLElement>(
     '.album-flight-perspective',
   )!;
-  const card =
-    document.querySelector<HTMLButtonElement>('[data-album-photo]')!;
+  const card = document.querySelector<HTMLButtonElement>('[data-album-photo]')!;
   pointer('pointerdown', card, 1, 100, 200);
   pointer('pointerdown', scene, 2, 200, 200);
   pointer('pointermove', scene, 2, 260, 200);
@@ -719,9 +739,17 @@ test('Fullscreen uses a body portal, traps focus, restores the viewport lock on 
   assert.equal(document.body.style.overflow, 'auto');
   assert.equal(document.body.style.overscrollBehavior, 'contain');
   const scene = dialog.querySelector<HTMLElement>('.album-flight-perspective')!;
-  const wheel = new dom.window.WheelEvent('wheel', { deltaY: -120, bubbles: true, cancelable: true });
+  const wheel = new dom.window.WheelEvent('wheel', {
+    deltaY: -120,
+    bubbles: true,
+    cancelable: true,
+  });
   fireEvent(scene, wheel);
-  assert.equal(wheel.defaultPrevented, true, 'Fullscreen retains ordinary wheel zoom');
+  assert.equal(
+    wheel.defaultPrevented,
+    true,
+    'Fullscreen retains ordinary wheel zoom',
+  );
   assert.ok(readZoom() > 100);
   assert.ok(dialog.querySelector('.album-flight-world'));
   assert.equal(frames.size, 1);
@@ -816,4 +844,53 @@ test('Initially disabled motion shows settled photo depth and enabling it starts
     'Autonomous motion starts smoothly without a new entrance jump',
   );
   assert.equal(frames.size, 1);
+});
+
+test('featured photos wrap, stay selectable while paused and follow live deletions', () => {
+  const opened: string[] = [];
+  const options = props({ enabled: false, onOpen: (id) => opened.push(id) });
+  const view = render(<AlbumSpace {...options} />);
+  const featured = () =>
+    view.container.querySelector<HTMLButtonElement>(
+      '.album-flight-photo[aria-current="true"]',
+    )!;
+  assert.equal(featured().dataset.albumPhoto, 'photo-0');
+  const previous = screen.getByRole('button', { name: 'Ảnh chính trước' });
+  fireEvent.click(previous);
+  assert.equal(featured().dataset.albumPhoto, 'photo-11');
+  fireEvent.keyDown(previous, { key: 'ArrowRight' });
+  assert.equal(featured().dataset.albumPhoto, 'photo-0');
+  fireEvent.click(screen.getByRole('button', { name: 'Ảnh chính tiếp theo' }));
+  assert.equal(featured().dataset.albumPhoto, 'photo-1');
+  view.rerender(<AlbumSpace {...options} photos={[photos[2]]} />);
+  assert.equal(featured().dataset.albumPhoto, 'photo-2');
+  assert.equal(screen.queryByRole('button', { name: 'Ảnh chính trước' }), null);
+  assert.equal(frames.size, 0);
+  fireEvent.click(featured());
+  assert.deepEqual(opened, ['photo-2']);
+});
+
+test('automatic swaps keep neighbouring photos and stop during pause and reduced motion', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const view = render(<AlbumSpace {...props()} />);
+  const featured = () =>
+    view.container
+      .querySelector('[data-featured] button')
+      ?.getAttribute('data-album-photo');
+  const firstBatch = [...view.container.querySelectorAll('[data-album-photo]')];
+  act(() => t.mock.timers.tick(6999));
+  assert.equal(featured(), 'photo-0');
+  act(() => t.mock.timers.tick(1));
+  assert.equal(featured(), 'photo-1');
+  assert.equal(firstBatch.filter((el) => el.isConnected).length, 7);
+  fireEvent.click(screen.getByRole('button', { name: 'Dừng chuyển động' }));
+  act(() => t.mock.timers.tick(14000));
+  assert.equal(featured(), 'photo-1');
+  fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục' }));
+  await setMedia('(prefers-reduced-motion: reduce)', true);
+  act(() => t.mock.timers.tick(14000));
+  assert.equal(featured(), 'photo-1');
+  fireEvent.click(screen.getByRole('button', { name: 'Ảnh chính tiếp theo' }));
+  assert.equal(featured(), 'photo-2');
+  assert.equal(frames.size, 0);
 });

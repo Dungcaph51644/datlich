@@ -1,6 +1,6 @@
 # Album đội
 
-Album dùng lại màu xanh đậm, lime và font của website. Có hai chế độ **Ảnh bay** và **Lưới ảnh**, dùng cùng dữ liệu Supabase. Không có dữ liệu mẫu hoặc mô phỏng đồng bộ.
+Album dùng giao diện EasyBadminton và có nền trời đêm riêng trong khung ảnh bay. Có hai chế độ **Ảnh bay** và **Lưới ảnh**, dùng cùng dữ liệu Supabase. Không có dữ liệu mẫu hoặc mô phỏng đồng bộ.
 
 ## Bật backend
 
@@ -69,11 +69,12 @@ Khôi phục album giữ nguyên các ảnh đã bị xóa riêng trước đó:
 - Khi thử lại một lượt lỗi, máy chủ trả cùng đường dẫn và chỉ tải phần còn thiếu. Chỉ sau khi cả ảnh gốc và thumbnail đã hiện diện trong Storage, đúng MIME/dung lượng, máy chủ mới tạo metadata ảnh. Mã thao tác làm bước hoàn tất idempotent, tránh tạo ảnh trùng khi mất phản hồi mạng.
 - Nếu đóng biểu mẫu khi chưa tải xong, tệp chưa hoàn tất có thể còn trong Storage nhưng chưa xuất hiện trong album. Bản này chưa có tác vụ tự dọn tệp chưa sử dụng.
 - Mở ảnh lớn để xem chú thích, chuyển ảnh, phóng to và tải ảnh. Lưới/ảnh bay dùng thumbnail; ảnh gốc chỉ được lấy khi mở xem hoặc tải xuống.
-- Có nút dừng chuyển động. Hiệu ứng giảm theo thiết bị/tùy chọn giảm chuyển động; chuyển động tạm dừng khi tab ẩn. Số ảnh bay được giới hạn để không phủ quá dày và không tải toàn bộ ảnh gốc.
-- Không gian ảnh chuyển trực tiếp 12 bộ quỹ đạo X/Y/Z, công thức pha, độ sâu và tỉ lệ ảnh theo phối cảnh từ phần “Vũ trụ của Huệ”. Ảnh tiến vào từ xa 1.250px với chuyển cảnh 2,65 giây; phối cảnh 1.050px. Nền vũ trụ có sao, sương và vệt sáng được đổi sang xanh rừng/lime; màu ảnh giữ tự nhiên. Không sao chép ảnh, mã truy cập, nhật ký hoặc dữ liệu riêng của website tham chiếu.
-- Cả cụm tự xoay theo tốc độ gốc 0,000028 radian/mili giây (khoảng 224 giây/vòng). Từng ảnh vẫn lật trọn vòng quanh X hoặc Y với chiều và tốc độ riêng (14–23°/giây), có mặt trước và mặt sau. Kéo để xoay cụm ảnh với quán tính, cuộn/chụm hai ngón hoặc dùng nút để thu phóng 65–220%; có nút đặt lại góc nhìn. Kéo ảnh không mở nhầm ảnh lớn, chạm hoặc Enter để mở.
-- Nút mở toàn màn hình đưa không gian ảnh phủ toàn bộ cửa sổ, khóa cuộn nền và giữ focus bàn phím; Escape hoặc nút thu gọn quay lại trang album. Ảnh lớn tiếp tục dùng trình xem ảnh hiện tại.
-- Máy mạnh hiển thị tối đa 8 ảnh bay; điện thoại/máy yếu hiển thị tối đa 9 ảnh và giới hạn animation nền ở 30 khung hình/giây. Khi kéo, chỉ cập nhật camera thay vì tính lại vị trí từng ảnh; cảnh nhẹ giảm hiệu ứng nền và bóng để thao tác mượt hơn. Chỉ tải thumbnail của nhóm ảnh đang hiện. Bấm mở ảnh lớn dừng vòng cập nhật ngay trước khi mở; rê chuột/focus bàn phím tạm dừng để dễ chọn. Nút dừng, chế độ giảm chuyển động, tab ẩn và cảnh nằm ngoài màn hình đều dừng chuyển động; tiếp tục từ vị trí đang dừng, không nhảy bù thời gian.
+### Ảnh bay · Ngân hà kỷ niệm
+
+- Ảnh chính nằm ở giữa, các ảnh nhỏ bay xung quanh. Cứ 7 giây, ảnh tiếp theo chuyển vào giữa. Dùng hai nút mũi tên hoặc phím ← và → khi đang ở trong khung để tự chuyển ảnh. Bấm một ảnh bất kỳ để xem bản lớn.
+- Kéo ngang để xoay, dùng nút + và − để thu phóng. Bấm vào số phần trăm để đặt lại góc nhìn. Trong trang album, vuốt dọc vẫn cuộn trang. Khi mở toàn màn hình, có thể chụm hai ngón hoặc cuộn chuột để thu phóng. Nhấn Escape để thoát.
+- Chuyển động tạm dừng khi rê chuột trên ảnh, chọn ảnh bằng bàn phím, mở ảnh lớn, ẩn tab hoặc cuộn ra khỏi khung. Nút tạm dừng và chế độ giảm chuyển động vẫn cho phép chọn ảnh thủ công.
+- Khung dùng tối đa 8 ảnh thu nhỏ trên máy tính. Điện thoại và thiết bị cấu hình thấp dùng tối đa 9 ảnh thu nhỏ với bố cục riêng và giới hạn 30 khung hình mỗi giây. [Nền trời đêm](../public/images/album-galaxy.webp) là tranh tạo bằng imagegen. Không có thay đổi về quyền truy cập, dữ liệu ảnh hay cấu hình Supabase.
 
 ## Đồng bộ và trạng thái lưu
 

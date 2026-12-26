@@ -67,10 +67,9 @@
   background: var(--silk), linear-gradient(112deg, #741129, #a71a29 54%, #771327);
 }
 [data-tet] .club-header { box-shadow: inset 0 -2px #efb14d, 0 5px 18px #8e131b14; }
-[data-tet] .club-wordmark small,
 [data-tet] .club-links button:not([aria-current]),
 [data-tet] .club-controls .icon-btn:not([aria-pressed=true]),
-[data-tet] .site-footer :is(.site-footer-brand-copy small, .site-footer-intro p, .site-footer-motto,.site-footer-nav button) { color: #ffecd6; }
+[data-tet] .site-footer :is(.site-footer-intro p,.developer-credit,.site-footer-nav button) { color: #ffecd6; }
 [data-tet] :is(.club-links button[aria-current],.btn.btn-lime) {
   color: #651120;
   background: var(--foil);
@@ -80,17 +79,6 @@
 [data-tet] .club-header .profile-switch { border-color: #ffdc995c; }
 [data-tet] .site-footer { border-top: 3px solid #e7ae48; }
 [data-tet] .site-footer-caption, [data-tet] .site-footer .site-footer-nav button:hover { color: var(--lime); }
-.site-footer .theme-switch {
-  padding: 8px 12px;
-  min-height: 40px;
-  color: white;
-  font-size: 12px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.site-footer .theme-switch:hover { color: var(--lime); }
-.site-footer-bottom { flex-wrap: wrap; }
 .tet-gift {
   display: grid;
   place-items: center;
@@ -303,10 +291,6 @@
 @keyframes tet-unfold {
   from { opacity: .3; transform: translateY(15px) scale(.95); }
 }
-@media (min-width: 1161px) and (max-width: 1260px) {
-  [data-tet] .club-links button { padding-inline: 6px; font-size: 12px; }
-  [data-tet] .club-controls { gap: 0; }
-}
 @media (max-width: 1160px) {
   .tet-decor::before, .tet-decor::after { top: 109px; width: 4vw; }
 }
@@ -337,15 +321,12 @@
   [data-tet] .cover-controls button { width: 31px; }
   [data-tet] .cover-controls .cover-play { width: 29px; }
   .tet-gift { margin-right: 4px; }
-  .site-footer-bottom { gap: 7px; }
-  .site-footer .theme-switch { font-size: 11px; padding-inline: 4px; }
-  .site-footer-motto { width: 100%; }
 }
 @media (max-width: 424px) {
   .tet-gift { width: 36px; }
   .tet-gift svg { width: 31px; }
-  [data-tet] .profile-switch > span:not(.avatar) { max-width: clamp(52px,calc(100vw - 325px),84px); }
-  [data-tet] .profile-switch:not(:has(.avatar)) > span { max-width: none; }
+  [data-tet] .profile-switch { gap: 4px; padding-inline: 5px 7px; }
+  [data-tet] .club-controls .menu-toggle { margin-left: 4px; }
 }
 @media (max-width: 365px) {
   [data-tet] .profile-switch:has(.avatar) > span:not(.avatar) {

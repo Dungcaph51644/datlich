@@ -2,6 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createAlbumFlight,
+  printLayout,
+  samplePrint,
+  blendPrint,
   flightTransform,
   photoTransform,
   PHOTO_MOTIONS,
@@ -283,4 +286,65 @@ test('Transforms compose physical XYZ translation, full card rotations and refer
     flightTransform(pose) + photoTransform(pose),
     /NaN|Infinity/,
   );
+});
+
+test('the galaxy keeps the hero in front and every print facing the camera throughout the flight', () => {
+  for (const bounds of [desktop, mobile, { width: 650, height: 520 }]) {
+    for (let count = 1; count <= 9; count++) {
+      for (let lane = 0; lane < count; lane++) {
+        const profile = createAlbumFlight('print-' + lane, lane);
+        const layout = printLayout(
+          bounds,
+          lane,
+          count,
+          [1.8, 0.67, 1][lane % 3],
+        );
+        for (let time = 0; time < 180; time += 3) {
+          const pose = samplePrint(
+            profile,
+            layout,
+            time,
+            bounds,
+            bounds === mobile,
+            1,
+          );
+          assert.ok(Math.abs(pose.rotateX) < 12 && Math.abs(pose.rotateY) < 12);
+          assert.ok(
+            Math.abs(pose.x) < bounds.width * 0.45 &&
+              Math.abs(pose.y) < bounds.height * 0.43,
+          );
+          assert.ok(lane === 0 ? pose.z > 60 : pose.z < 25);
+          assert.ok(
+            layout.width * pose.scale > 0 && layout.height * pose.scale > 0,
+          );
+        }
+      }
+    }
+  }
+});
+
+test('flight between prints starts at the last painted pose and finishes at the next slot', () => {
+  const profile = createAlbumFlight('moving', 1);
+  const start = samplePrint(
+    profile,
+    printLayout(desktop, 1, 8, 1),
+    3,
+    desktop,
+    false,
+    1,
+  );
+  const end = samplePrint(
+    profile,
+    printLayout(desktop, 0, 8, 1),
+    4,
+    desktop,
+    false,
+    1,
+  );
+  assert.deepEqual(blendPrint(start, end, 0), start);
+  const mid = blendPrint(start, end, 0.5);
+  assert.ok(mid.scale > start.scale && mid.scale < end.scale);
+  assert.ok(mid.z > start.z && mid.z < end.z);
+  close(blendPrint(start, end, 1).scale, end.scale);
+  close(blendPrint(start, end, 1).x, end.x);
 });
